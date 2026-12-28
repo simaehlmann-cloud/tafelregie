@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- TafelRegie erhebt nichts, sendet nichts und verfolgt niemanden. Einziger meldepflichtiger Zugriff:
+<!-- Zeigewerk erhebt nichts, sendet nichts und verfolgt niemanden. Einziger meldepflichtiger Zugriff:
      Cordova legt Einstellungen in UserDefaults ab (Grund CA92.1, nur Daten der eigenen App). -->
 <plist version="1.0">
 <dict>

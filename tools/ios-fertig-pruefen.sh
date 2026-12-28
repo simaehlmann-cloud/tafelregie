@@ -9,8 +9,8 @@ def lesen(name):
     with open(os.path.join(app, name), 'rb') as f: return plistlib.load(f)
 d, m = lesen('Info.plist'), lesen('PrivacyInfo.xcprivacy')
 pruefen = {
-    'Kennung': d['CFBundleIdentifier'] == 'de.wisdompeak.tafelregie',
-    'Anzeigename': d.get('CFBundleDisplayName', d['CFBundleName']) == 'TafelRegie',
+    'Kennung': d['CFBundleIdentifier'] == 'de.wisdompeak.zeigewerk',
+    'Anzeigename': d.get('CFBundleDisplayName', d['CFBundleName']) == 'Zeigewerk',
     'Exporterklärung': d.get('ITSAppUsesNonExemptEncryption') is False,
     'Kameratext': bool(d.get('NSCameraUsageDescription')),
     'Kameratext Englisch': 'camera' in lesen('en.lproj/InfoPlist.strings').get('NSCameraUsageDescription', ''),

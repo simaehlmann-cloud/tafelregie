@@ -15,7 +15,7 @@ npx cordova compile ios --debug --emulator
 APP=$(find platforms/ios/build -maxdepth 2 -name '*.app' | head -1)
 [ -n "$APP" ] || { echo "::error::Keine App gefunden."; exit 1; }
 bash tools/ios-fertig-pruefen.sh "$APP"
-KENNUNG=de.wisdompeak.tafelregie; mkdir -p bilder; FEHLER=0
+KENNUNG=de.wisdompeak.zeigewerk; mkdir -p bilder; FEHLER=0
 for ART in iPad iPhone; do
   ID=$(xcrun simctl list devices available -j | python3 -c "
 import json, sys

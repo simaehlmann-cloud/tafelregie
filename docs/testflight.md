@@ -9,7 +9,7 @@ Gebaut wird auf einem Mac von GitHub: **Actions → iOS → Run workflow**.
 
 ## Feste Angaben
 
-- Kennung: `de.wisdompeak.tafelregie`. Sie steht in `config.xml` (`ios-CFBundleIdentifier`) und in den drei Skripten `tools/ios-*.sh`. Nach dem ersten Upload ist sie nicht mehr änderbar.
+- Kennung: `de.wisdompeak.zeigewerk`. Sie steht in `config.xml` (`ios-CFBundleIdentifier`) und in den drei Skripten `tools/ios-*.sh`. Nach dem ersten Upload ist sie nicht mehr änderbar.
 - Version: `version` in `config.xml`. Die Build-Nummer vergibt der Workflow selbst.
 - Mindestens iOS 16, iPhone und iPad.
 

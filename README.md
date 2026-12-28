@@ -1,4 +1,6 @@
-# TafelRegie, kleiner Prototyp
+# Zeigewerk (früher TafelRegie)
+
+Intern heißen Plugin, Datenbank und Android-Kennung weiter „tafelregie“. So bleiben gespeicherte Stunden und Updates der Android-Testversion erhalten.
 
 Stand: 28. Dezember 2026, Version 0.3.0. Umfang von Etappe A, dazu aus Etappe B der PDF-Import, Arbeitsblatt und Lösung als PDF, die Wortbank, gespeicherte Stunden, Texterkennung und alle fünf Fachbeispiele. Außerdem: gerade ziehen, Kontrast, Laserpunkt, Fokuslicht, Lupe, Lesefenster, Vorher/Nachher-Schieber und dritter Lösungsweg. Etappe A: zwei Lösungen vergleichen, ein Bild verdecken, Lückentext mit manuellen Lücken, zuschneiden, dauerhaft schwärzen, Masken koppeln, aufdecken, Stift, bildfreie Schablone, Mathe- und Deutschszene, technischer Versuch zur getrennten Ausgabe. Oberfläche Deutsch und Englisch, hell und dunkel. Fotos und Texte werden nicht übertragen und nur gespeichert, wenn die Lehrkraft „Speichern“ wählt.
 

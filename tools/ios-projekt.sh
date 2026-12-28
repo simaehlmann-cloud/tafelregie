@@ -5,7 +5,7 @@
 # BUILD_NUMMER setzt CFBundleVersion. Jede hochgeladene Nummer ist bei Apple verbraucht.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-KENNUNG=de.wisdompeak.tafelregie
+KENNUNG=de.wisdompeak.zeigewerk
 [ -e platforms/ios ] || { npx cordova platform add ios --nosave; npx cordova plugin add ./plugins-src/cordova-plugin-tafelregie-display --nosave; }
 npx cordova prepare ios
 MANIFEST=platforms/ios/App/PrivacyInfo.xcprivacy

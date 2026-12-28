@@ -3,7 +3,7 @@
 # Team und Signier-Identität stehen im Profil und im Zertifikat, dafür braucht es keine eigenen Secrets.
 set -euo pipefail
 umask 077
-KENNUNG=de.wisdompeak.tafelregie
+KENNUNG=de.wisdompeak.zeigewerk
 for NAME in ZERT_B64:IOS_CERTIFICATE_P12_BASE64 ZERT_PW:IOS_CERTIFICATE_PASSWORD PROFIL_B64:IOS_PROVISIONING_PROFILE ASC_KEY_ID:ASC_KEY_ID ASC_ISSUER_ID:ASC_ISSUER_ID ASC_KEY_P8:ASC_KEY_P8; do
   VAR="${NAME%%:*}"
   [ -n "${!VAR:-}" ] || { echo "::error::Secret ${NAME##*:} fehlt."; FEHLT=1; }

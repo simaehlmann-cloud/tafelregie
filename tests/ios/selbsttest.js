@@ -1,5 +1,5 @@
 /* Läuft nur im Probebau: tools/ios-simulator.sh hängt dieses Skript an die Kopie der App im Simulator an.
-   Es prüft in der echten iOS-Web-Ansicht, worauf TafelRegie angewiesen ist, und legt das Ergebnis im lokalen Speicher ab. */
+   Es prüft in der echten iOS-Web-Ansicht, worauf Zeigewerk angewiesen ist, und legt das Ergebnis im lokalen Speicher ab. */
 (function () {
   'use strict';
   const out = {}, call = (name, args) => new Promise((ok, no) => window.cordova.exec(ok, no, 'TafelRegieDisplay', name, args));
