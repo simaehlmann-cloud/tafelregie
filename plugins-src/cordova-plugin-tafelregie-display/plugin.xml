@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plugin id="cordova-plugin-tafelregie-display" version="0.1.0" xmlns="http://apache.org/cordova/ns/plugins/1.0" xmlns:android="http://schemas.android.com/apk/res/android">
+  <name>TafelRegie Klassenbildschirm</name>
+  <js-module src="www/display.js" name="display"><clobbers target="TafelRegieDisplay" /></js-module>
+  <platform name="ios">
+    <config-file target="config.xml" parent="/*"><feature name="TafelRegieDisplay"><param name="ios-package" value="TafelRegieDisplay" /><param name="onload" value="true" /></feature></config-file>
+    <source-file src="src/ios/TafelRegieDisplay.swift" />
+  </platform>
+  <platform name="android">
+    <config-file target="res/xml/config.xml" parent="/*"><feature name="TafelRegieDisplay"><param name="android-package" value="de.wisdompeak.tafelregie.display.TafelRegieDisplay" /></feature></config-file>
+    <source-file src="src/android/TafelRegieDisplay.java" target-dir="src/de/wisdompeak/tafelregie/display" />
+  </platform>
+</plugin>

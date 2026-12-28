@@ -1,0 +1,109 @@
+name: iOS
+
+# Nur von Hand starten: Actions → iOS → Run workflow.
+#   probe       baut ohne Apple-Konto und startet die App im Simulator
+#   testflight  signiert und lädt zu App Store Connect hoch (Secrets siehe docs/testflight.md)
+on:
+  workflow_dispatch:
+    inputs:
+      ziel:
+        description: Was soll passieren?
+        type: choice
+        options: [probe, testflight]
+        default: probe
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ inputs.ziel }}
+  cancel-in-progress: ${{ inputs.ziel == 'probe' }}
+
+jobs:
+  pruefungen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser && npm run test:start && npm run test:lessons && npm run test:pdf
+
+  ios:
+    needs: pruefungen
+    # Feste Xcode-Hauptversion. Apple verlangt ab April 2027 mindestens das iOS-27-SDK.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+
+      # Nur fertige Fassungen, keine Beta: Beta-Builds nimmt der Store nicht an.
+      - name: Xcode auswählen
+        run: |
+          APP=$(ls -d /Applications/Xcode_27.*.app | grep -E '/Xcode_27\.[0-9.]+\.app$' | sort -V | tail -1)
+          sudo xcode-select -switch "$APP"
+          xcodebuild -version
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: iOS-Projekt anlegen und prüfen
+        env:
+          BUILD_NUMMER: ${{ github.run_number }}.${{ github.run_attempt }}
+        run: bash tools/ios-projekt.sh
+
+      # ---- Probe ----
+      - name: Im Simulator bauen und starten
+        if: inputs.ziel == 'probe'
+        run: bash tools/ios-simulator.sh
+
+      - name: Bildschirmfotos aufheben
+        if: always() && inputs.ziel == 'probe'
+        uses: actions/upload-artifact@v6
+        with: { name: bilder, path: bilder, retention-days: 7, if-no-files-found: ignore }
+
+      # ---- TestFlight ----
+      - name: Zertifikat und Profil einrichten
+        if: inputs.ziel == 'testflight'
+        env:
+          ZERT_B64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          ZERT_PW: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFIL_B64: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash tools/ios-signieren.sh
+
+      - name: Signiert bauen
+        if: inputs.ziel == 'testflight'
+        run: |
+          npx cordova compile ios --release --device --buildConfig="$RUNNER_TEMP/build.json"
+          IPA=$(find platforms/ios/build -name '*.ipa' | head -1)
+          [ -n "$IPA" ] || { echo "::error::Keine IPA gefunden."; exit 1; }
+          unzip -q "$IPA" -d "$RUNNER_TEMP/ipa"
+          bash tools/ios-fertig-pruefen.sh "$(find "$RUNNER_TEMP/ipa/Payload" -maxdepth 1 -name '*.app')"
+          codesign --verify --deep --strict "$RUNNER_TEMP"/ipa/Payload/*.app
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+
+      # Die IPA wird nicht als Artefakt abgelegt: Das Repository kann öffentlich sein.
+      - name: Zu App Store Connect hochladen
+        if: inputs.ziel == 'testflight'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          for SCHRITT in --validate-app --upload-app; do
+            xcrun altool $SCHRITT -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          done
+          echo "Hochgeladen. Apple braucht meist 5 bis 30 Minuten, dann erscheint der Build in TestFlight."
+
+      - name: Schlüssel entfernen
+        if: always() && inputs.ziel == 'testflight'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signieren.keychain-db" || true
+          rm -rf "$HOME/private_keys" "$RUNNER_TEMP/build.json"

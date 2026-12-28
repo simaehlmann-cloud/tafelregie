@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Probebau ohne Apple-Konto: baut für den Simulator, startet die App auf iPad und iPhone,
+# lässt tests/ios/selbsttest.js laufen und legt Bildschirmfotos in ./bilder ab.
+# Vorher: bash tools/ios-projekt.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+WWW=platforms/ios/www
+cp tests/ios/selbsttest.js "$WWW/selbsttest.js"
+python3 - "$WWW/index.html" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+open(p, 'w').write(s.replace('</body>', '<script src="selbsttest.js"></script>\n</body>'))
+PY
+npx cordova compile ios --debug --emulator
+APP=$(find platforms/ios/build -maxdepth 2 -name '*.app' | head -1)
+[ -n "$APP" ] || { echo "::error::Keine App gefunden."; exit 1; }
+bash tools/ios-fertig-pruefen.sh "$APP"
+KENNUNG=de.wisdompeak.tafelregie; mkdir -p bilder; FEHLER=0
+for ART in iPad iPhone; do
+  ID=$(xcrun simctl list devices available -j | python3 -c "
+import json, sys
+g = [d for r, l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('$ART')]
+print(g[-1]['udid'] if g else '')")
+  [ -n "$ID" ] || { echo "::error::Kein $ART im Simulator."; exit 1; }
+  echo "== $ART: $(xcrun simctl list devices | grep "$ID" | sed 's/ (.*//;s/^ *//')"
+  xcrun simctl bootstatus "$ID" -b > /dev/null
+  xcrun simctl install "$ID" "$APP"
+  xcrun simctl launch "$ID" "$KENNUNG"
+  ERGEBNIS=""
+  for _ in $(seq 1 30); do
+    sleep 4
+    ERGEBNIS=$(python3 - "$(xcrun simctl get_app_container "$ID" "$KENNUNG" data)" <<'PY'
+import pathlib, sqlite3, sys
+for p in pathlib.Path(sys.argv[1]).rglob('localstorage.sqlite3'):
+    try:
+        for (v,) in sqlite3.connect(p).execute("select value from ItemTable where key = 'selbsttest'"):
+            print(v.decode('utf-16-le') if isinstance(v, bytes) else v)
+    except sqlite3.Error: pass
+PY
+)
+    case "$ERGEBNIS" in *'"fertig"'*) break ;; esac
+  done
+  xcrun simctl io "$ID" screenshot "bilder/$ART.png"
+  ERGEBNIS="$ERGEBNIS" python3 - <<'PY' || FEHLER=1
+import json, os, sys
+r = json.loads(os.environ['ERGEBNIS'] or '{}')
+for k, v in r.items(): print(f'{k}: {v}')
+sys.exit(0 if 'fertig' in r and not any(v.startswith('FEHLER') for v in r.values()) else '::error::Selbsttest nicht bestanden.')
+PY
+  xcrun simctl shutdown "$ID"
+done
+exit $FEHLER

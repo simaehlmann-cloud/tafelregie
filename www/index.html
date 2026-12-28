@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' app: data: blob:; script-src 'self' app: gap: 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' app: 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' app:">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TafelRegie</title>
+<meta name="claude:search" content="Unterrichts-App für Lehrkräfte: ein Foto zeigen, Stellen abdecken und nach und nach aufdecken, mit Laserpunkt und Stift. Außerdem zwei Heftfotos zuschneiden, Namen schwärzen, Stellen abdecken und dieselben Schritte in beiden Lösungen gekoppelt aufdecken. Lückentexte erstellen, PDF-Seiten öffnen und Arbeitsblätter mit Lösung als PDF ausgeben. Stunden lokal speichern. Beispiele für Mathe, Deutsch, Englisch, Biologie und Physik. Tafelgrün mit apricotfarbenen Klebestreifen über den Lösungen. Classroom tool to compare and reveal two worked solutions.">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-screen="start">
+<header>
+  <button id="home" class="brand" data-a="home">TafelRegie</button>
+  <span id="status" role="status"></span>
+  <button id="out" data-a="output"></button>
+  <button id="quit" data-a="end" data-t="end"></button>
+  <button id="settings" data-a="settings" data-i="settings" data-l="settings"></button>
+</header>
+
+<main id="start">
+  <div class="intro">
+    <h1 data-t="tagline"></h1>
+    <p data-t="lead"></p>
+    <section class="hero"><h2 data-t="startOne"></h2><p data-t="startOneSub"></p>
+      <button class="big" data-a="cover1cam"><b data-i="photo" data-t="shoot"></b></button><button class="big" data-a="cover1"><b data-i="gallery" data-t="pick"></b></button><button data-a="cover1pdf" data-t="addPdf"></button></section>
+    <h2 data-t="more"></h2>
+    <div class="choices">
+      <button class="big" data-a="compare"><b data-t="startCompare"></b><span data-t="startCompareSub"></span></button>
+      <button class="big" data-a="cloze"><b data-t="startCloze"></b><span data-t="startClozeSub"></span></button>
+    </div>
+    <div id="lessons" class="list"></div>
+    <h2 data-t="examples"></h2>
+    <div class="examples"><button data-a="demo" data-t="startOneDemo"></button><button data-a="math" data-t="startMath"></button><button data-a="german" data-t="startGerman"></button><button data-a="scene" data-v="english" data-t="startEnglish"></button><button data-a="scene" data-v="biology" data-t="startBiology"></button><button data-a="scene" data-v="physics" data-t="startPhysics"></button><button data-a="photos" data-t="startPhotos"></button></div>
+    <div id="templates" class="list"></div>
+    <p class="note" data-t="volatile"></p>
+    <div class="links"><button data-a="settings" data-t="settings"></button><button data-a="read" data-v="help" data-t="set_help"></button><button data-a="read" data-v="privacy" data-t="set_privacy"></button><button data-a="read" data-v="imprint" data-t="set_imprint"></button></div>
+  </div>
+  <canvas id="demo" aria-hidden="true"></canvas>
+</main>
+
+<main id="clozeview" hidden>
+  <div class="bar"><button id="phototext" class="textonly" data-a="phototext" data-t="photoText"></button><input id="textfile" type="file" accept="image/*" hidden><button id="keep2" class="gapsonly" data-a="keep" data-t="keep"></button><button id="sheet2" class="gapsonly" data-a="sheet" data-t="sheet"></button><p id="clozehint"></p></div>
+  <textarea id="text" class="sheet" maxlength="3000" data-l="clozeTitle" spellcheck="false"></textarea>
+  <div id="words" class="sheet"></div>
+  <div class="foot">
+    <button class="gapsonly" data-a="totext" data-t="backText"></button>
+    <label class="gapsonly"><span data-t="question"></span><input id="question2" class="question" type="text" maxlength="140" autocomplete="off"></label>
+    <button id="togaps" class="primary textonly" data-a="togaps" data-t="toGaps"></button>
+    <button id="clozeteach" class="primary gapsonly" data-a="clozeteach" data-t="toTeach"></button>
+  </div>
+</main>
+
+<main id="prep" hidden>
+  <div class="bar">
+    <div class="tools clean">
+      <div class="seg" role="group"><button data-a="tool" data-v="crop" data-i="crop" data-t="crop"></button><button data-a="tool" data-v="warp" data-i="warp" data-t="warp"></button><button data-a="tool" data-v="redact" data-i="redact" data-t="redact"></button></div>
+      <button data-a="undo" data-i="undo" data-t="undo"></button><button id="third" data-a="third"></button>
+    </div>
+    <div class="tools mask">
+      <button data-a="undo" data-i="undo" data-t="undo"></button>
+      <button id="ocr" data-a="ocr" data-t="ocr"></button><button id="ocrtext" data-a="ocrtext" data-t="ocrText"></button>
+      <button id="save" data-a="save" data-t="save"></button><button id="keep1" data-a="keep" data-t="keep"></button><button id="sheet1" data-a="sheet" data-t="sheet"></button>
+    </div>
+    <div id="selbar" class="mask"><span data-t="belongs"></span><span id="stepchips"></span><button data-a="earlier" data-t="earlier"></button><button data-a="later" data-t="later"></button><button data-a="remove" data-t="remove"></button></div>
+    <p id="hint"></p>
+  </div>
+  <div id="panels"></div>
+  <input id="file" type="file" accept="image/*" multiple hidden>
+  <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+  <input id="pdffile" type="file" accept="application/pdf,.pdf" hidden>
+  <div class="foot">
+    <button class="mask" data-a="toClean" data-t="backClean"></button>
+    <label class="mask"><span data-t="question"></span><input id="question" class="question" type="text" maxlength="140" autocomplete="off"></label>
+    <button id="tomask" class="primary clean" data-a="toMask"></button><button id="direct" class="primary clean" data-a="direct" data-t="direct"></button>
+    <button id="toteach" class="primary mask" data-a="toTeach"></button>
+  </div>
+</main>
+
+<main id="teach" hidden>
+  <canvas id="stage" role="img"></canvas><div id="laser" hidden></div>
+  <div id="float"><button id="penundo" data-a="penundo" data-t="penundo"></button><button id="zoomout" data-a="zoomout" data-t="zoomOut"></button></div>
+  <div id="deck" role="group" data-l="photos" hidden><button id="deckback" data-a="flip" data-v="-1" data-l="photoBack">‹</button><span id="decknow"></span><button id="deckon" data-a="flip" data-v="1" data-l="nextPhoto">›</button></div>
+  <div id="more" role="group" data-l="moreTools" hidden>
+    <div id="rounds"></div>
+    <div class="seg" id="mode" role="group"><button data-a="mode" data-v="0" data-t="together"></button><button data-a="mode" data-v="1" data-t="staggered"></button></div>
+    <button id="all" data-a="all" data-i="eye"></button><button id="showc" data-a="showc" data-i="eye"></button><button id="bank" data-a="bank" data-i="text" data-t="bank"></button>
+    <button id="photoedit" data-a="photoedit" data-i="crop" data-t="photoEdit"></button><button id="edit" data-a="edit" data-i="masks"></button>
+    <button id="newphoto2" data-a="newphoto" data-i="photo" data-t="newPhoto"></button><button id="droppage" data-a="droppage" data-i="end"></button><button data-a="keep" data-i="save" data-t="keep"></button><button id="sheet4" data-a="sheet" data-i="sheet" data-t="sheet"></button><button data-a="settings" data-i="settings" data-t="settings"></button>
+  </div>
+  <div id="aidbar" role="group" data-l="aids" hidden><button data-a="aid" data-v="spot" data-t="spot"></button><button data-a="aid" data-v="lens" data-t="lens"></button><button data-a="aid" data-v="read" data-t="read"></button><button id="swipe" data-a="aid" data-v="swipe" data-t="swipe"></button>
+    <button class="read" data-a="readmove" data-v="-1" data-l="readUp">↑</button><button class="read" data-a="readmove" data-v="1" data-l="readDown">↓</button><button id="readkeep" class="read" data-a="readkeep" data-t="readKeep"></button></div>
+  <div class="dock">
+    <div class="tools">
+      <button id="covering" data-a="covering" data-i="cover" data-t="covering"></button>
+      <button id="pen" data-a="pen" data-i="pen" data-t="pen"></button><button id="pointer" data-a="pointer" data-i="laser" data-t="pointer"></button>
+      <button id="aids" data-a="aids" data-i="aids" data-t="aids" aria-controls="aidbar"></button>
+      <button id="teachfull" data-a="full" data-i="full" data-t="fullOn"></button>
+      <button id="moretools" data-a="more" data-i="more" data-t="moreTools" aria-controls="more"></button>
+    </div>
+    <div class="controls">
+      <button id="unfull" data-a="full" data-i="small" data-t="fullOut"></button>
+      <button id="newphoto" data-a="newphoto" data-i="photo" data-t="newPhoto"></button>
+      <button id="cover" data-a="cover" data-i="again" data-t="cover"></button>
+      <button id="back" data-a="back" data-i="back" data-t="back"></button>
+      <div id="chips"></div>
+      <button id="pause" data-a="pause" data-i="pause"></button>
+      <button id="next" class="primary" data-a="next" data-t="next"></button>
+    </div>
+  </div>
+</main>
+
+<dialog id="textdlg" class="wide" aria-labelledby="texth"><h2 id="texth"></h2><div id="textbody" tabindex="0"></div><div class="row"><button class="primary" data-a="closedlg" data-t="close"></button></div></dialog>
+<dialog id="setdlg" aria-labelledby="seth"><h2 id="seth" data-t="settings"></h2><div id="setbody"></div><div class="stack"><button class="primary" data-a="closedlg" data-t="close"></button></div></dialog>
+<dialog id="adddlg" aria-labelledby="addh"><h2 id="addh" data-t="newPhoto"></h2>
+  <div class="stack"><button data-a="addphoto" data-v="shoot" data-i="photo" data-t="shoot"></button><button data-a="addphoto" data-v="pick" data-i="gallery" data-t="pick"></button><button data-a="addphoto" data-v="pickpdf" data-i="sheet" data-t="addPdf"></button><button data-a="closedlg" data-t="cancel"></button></div></dialog>
+<dialog id="outdlg" aria-labelledby="outh"><h2 id="outh" data-t="outTitle"></h2><div id="outbody"></div></dialog>
+<dialog id="enddlg" aria-labelledby="endh"><h2 id="endh" data-t="endTitle"></h2><p data-t="endText"></p><p id="endtime"></p>
+  <div class="stack"><button id="discard" class="primary" data-a="discard"></button><button id="again" data-a="again" data-t="endAgain"></button><button id="keep3" data-a="keep" data-t="keep"></button><button id="sheet3" data-a="sheet" data-t="sheet"></button><button data-a="closedlg" data-t="cancel"></button></div></dialog>
+<dialog id="pdfdlg" class="wide" aria-labelledby="pdfh"><h2 id="pdfh" data-t="pdfTitle"></h2><p id="pdfhint"></p><div id="pages"></div>
+  <div class="row"><button data-a="pdfclose" data-t="cancel"></button><button id="pdfuse" class="primary" data-a="pdfuse" data-t="pdfUse"></button></div></dialog>
+<dialog id="sheetdlg" class="wide" aria-labelledby="sheeth"><h2 id="sheeth" data-t="sheetTitle"></h2>
+  <div class="tools"><div class="seg" role="group"><button data-a="sheetkind" data-v="0" data-t="sheet"></button><button data-a="sheetkind" data-v="1" data-t="solution"></button></div><button id="sheetbank" data-a="sheetbank" data-t="bank"></button></div>
+  <div id="sheetview"></div><p id="sheetnote"></p>
+  <div class="row"><button data-a="closedlg" data-t="close"></button><button id="sheetsave" class="primary" data-a="sheetsave" data-t="sheetSave"></button></div></dialog>
+<dialog id="keepdlg" aria-labelledby="keeph"><h2 id="keeph" data-t="keepTitle"></h2><p data-t="keepText"></p>
+  <label class="field"><span data-t="keepName"></span><input id="keepname" type="text" maxlength="60" autocomplete="off"></label><p id="keepnote" role="alert"></p>
+  <div class="row"><button data-a="closedlg" data-t="cancel"></button><button id="keepsave" class="primary" data-a="keepsave" data-t="keep"></button></div></dialog>
+<div id="toast" role="alert"></div>
+<div id="cloak"></div>
+
+<script src="js/platform/cordova-start.js"></script>
+<script src="js/core/theme.js"></script>
+<script src="js/core/symbole.js"></script>
+<script src="js/core/lesson.js"></script>
+<script src="js/core/cloze.js"></script>
+<script src="js/core/template.js"></script>
+<script src="js/core/pdfdatei.js"></script>
+<script src="js/core/i18n.js"></script>
+<script src="js/core/rechtliches.js"></script>
+<script src="vendor/lizenzen.js"></script>
+<script src="js/material/image.js"></script>
+<script src="js/material/editor.js"></script>
+<script src="js/material/textimage.js"></script>
+<script src="js/material/pdf.js"></script>
+<script src="js/material/ocr.js"></script>
+<script src="js/material/blatt.js"></script>
+<script src="js/presentation/render.js"></script>
+<script src="js/platform/output.js"></script>
+<script src="js/platform/datei.js"></script>
+<script src="js/platform/speicher.js"></script>
+<script src="examples/mathe.js"></script>
+<script src="examples/deutsch.js"></script>
+<script src="examples/weitere.js"></script>
+<script src="examples/heftfotos.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

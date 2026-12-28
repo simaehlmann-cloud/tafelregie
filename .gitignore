@@ -1,0 +1,13 @@
+dist/
+node_modules/
+platforms/
+plugins/
+bilder/
+*.p12
+*.p8
+*.mobileprovision
+*.keystore
+*.jks
+.env
+*.zip
+*.apk

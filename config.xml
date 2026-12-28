@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- id ist die Kennung der Android-Testversionen. Für iOS gilt ios-CFBundleIdentifier, sie ist nach dem ersten Upload endgültig. -->
+<widget id="de.wisdompeak.tafelregie.prototyp" ios-CFBundleIdentifier="de.wisdompeak.tafelregie" version="0.2.3" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+  <name short="TafelRegie">TafelRegie</name>
+  <description>Vergleichen und aufdecken</description>
+  <content src="index.html" />
+  <preference name="Orientation" value="default" />
+  <platform name="ios">
+    <preference name="deployment-target" value="16.0" />
+    <preference name="target-device" value="universal" />
+    <preference name="scheme" value="app" />
+    <preference name="hostname" value="localhost" />
+    <!-- Wischen blättert in der Stunde, nicht im Seitenverlauf -->
+    <preference name="AllowBackForwardNavigationGestures" value="false" />
+    <preference name="DisallowOverscroll" value="true" />
+    <preference name="BackgroundColor" value="0xff1d4237" />
+    <!-- Verschlüsselt wird nur mit Mitteln des Systems. pdf.js kann zusätzlich geschützte PDFs entschlüsseln:
+         Vor einem Store-Start in Frankreich die Angabe prüfen, siehe docs/testflight.md. -->
+    <edit-config target="ITSAppUsesNonExemptEncryption" file="*-Info.plist" mode="overwrite"><false/></edit-config>
+    <edit-config target="CFBundleDevelopmentRegion" file="*-Info.plist" mode="overwrite"><string>de</string></edit-config>
+    <edit-config target="CFBundleLocalizations" file="*-Info.plist" mode="overwrite"><array><string>de</string><string>en</string></array></edit-config>
+    <edit-config target="NSCameraUsageDescription" file="*-Info.plist" mode="overwrite"><string>TafelRegie nutzt die Kamera nur, wenn du ein Foto für deine Stunde aufnimmst. Das Foto bleibt auf deinem Gerät.</string></edit-config>
+    <resource-file src="res/ios/de.lproj/InfoPlist.strings" target="de.lproj/InfoPlist.strings" />
+    <resource-file src="res/ios/en.lproj/InfoPlist.strings" target="en.lproj/InfoPlist.strings" />
+    <!-- Kein resource-file für PrivacyInfo.xcprivacy: Cordova legt selbst eines an, tools/ios-pruefen.sh ersetzt es. -->
+    <icon src="res/ios/symbol-1024.png" width="1024" height="1024" />
+    <splash src="res/ios/Default@2x~universal~anyany.png" />
+  </platform>
+  <platform name="android">
+    <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application" xmlns:android="http://schemas.android.com/apk/res/android"><application android:allowBackup="false" android:dataExtractionRules="@xml/keine_sicherung" /></edit-config>
+    <resource-file src="res/android/keine_sicherung.xml" target="app/src/main/res/xml/keine_sicherung.xml" />
+    <preference name="LoadUrlTimeoutValue" value="60000" />
+    <preference name="KeepScreenOn" value="true" />
+    <preference name="AndroidWindowSplashScreenBackground" value="#1d4237" />
+    <preference name="AndroidWindowSplashScreenAnimatedIcon" value="res/android/vordergrund.png" />
+    <preference name="BackgroundColor" value="0xff1d4237" />
+    <icon src="res/android/symbol.png" foreground="res/android/vordergrund.png" background="res/android/hintergrund.png" density="xxxhdpi" />
+  </platform>
+</widget>

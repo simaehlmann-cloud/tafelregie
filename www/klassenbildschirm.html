@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klassenbildschirm</title>
+<style>
+html,body{margin:0;height:100%;background:#1d4237;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;object-fit:contain}
+canvas[hidden]{display:none}
+#laser{position:absolute;width:5vmin;height:5vmin;margin:-2.5vmin;border-radius:50%;background:radial-gradient(circle,#fff 0 12%,#ff1f1f 26% 46%,#ff1f1f55 58%,#ff1f1f00 72%)}
+#laser[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="c" hidden></canvas><div id="laser" hidden></div>
+<script src="js/presentation/klassenbildschirm.js"></script>
+</body>
+</html>

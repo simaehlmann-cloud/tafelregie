@@ -1,0 +1,1 @@
+{ "name": "cordova-plugin-tafelregie-display", "version": "0.1.0", "description": "Versuch: getrennter Klassenbildschirm für TafelRegie", "cordova": { "id": "cordova-plugin-tafelregie-display", "platforms": ["ios", "android"] }, "license": "UNLICENSED", "private": true }
