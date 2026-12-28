@@ -45,6 +45,9 @@ PY
     case "$ERGEBNIS" in *'"fertig"'*) break ;; esac
   done
   xcrun simctl io "$ID" screenshot "bilder/$ART.png"
+  # Verkleinert auch ins Protokoll, falls das Artefakt nicht erreichbar ist
+  sips -Z 900 -s format jpeg -s formatOptions 60 "bilder/$ART.png" --out "$ART.jpg" > /dev/null
+  echo "BILD $ART $(base64 -i "$ART.jpg" | tr -d '\n')"
   ERGEBNIS="$ERGEBNIS" python3 - <<'PY' || FEHLER=1
 import json, os, sys
 r = json.loads(os.environ['ERGEBNIS'] or '{}')
