@@ -11,17 +11,21 @@ import sys
 p = sys.argv[1]; s = open(p).read()
 open(p, 'w').write(s.replace('</body>', '<script src="selbsttest.js"></script>\n</body>'))
 PY
+# Beide Simulatoren starten schon während des Baus. Das iPhone Duo fällt weg, es hat zwei Bildschirme.
+geraet() { xcrun simctl list devices available -j | python3 -c "
+import json, sys
+g = [d for r, l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('$1') and 'Duo' not in d['name']]
+print(g[-1]['udid'] if g else '')"; }
+IPAD=$(geraet iPad); IPHONE=$(geraet iPhone)
+[ -n "$IPAD" ] && [ -n "$IPHONE" ] || { echo "::error::iPad oder iPhone fehlt im Simulator."; exit 1; }
+xcrun simctl boot "$IPAD" || true; xcrun simctl boot "$IPHONE" || true
 npx cordova compile ios --debug --emulator
 APP=$(find platforms/ios/build -maxdepth 2 -name '*.app' | head -1)
 [ -n "$APP" ] || { echo "::error::Keine App gefunden."; exit 1; }
 bash tools/ios-fertig-pruefen.sh "$APP"
 KENNUNG=de.wisdompeak.zeigewerk; mkdir -p bilder; FEHLER=0
 for ART in iPad iPhone; do
-  ID=$(xcrun simctl list devices available -j | python3 -c "
-import json, sys
-g = [d for r, l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('$ART')]
-print(g[-1]['udid'] if g else '')")
-  [ -n "$ID" ] || { echo "::error::Kein $ART im Simulator."; exit 1; }
+  [ "$ART" = iPad ] && ID=$IPAD || ID=$IPHONE
   echo "== $ART: $(xcrun simctl list devices | grep "$ID" | sed 's/ (.*//;s/^ *//')"
   xcrun simctl bootstatus "$ID" -b > /dev/null
   xcrun simctl install "$ID" "$APP"
