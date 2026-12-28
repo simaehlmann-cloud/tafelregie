@@ -12,12 +12,15 @@ async function get(path) {
 (async () => {
   const app = (await get(`apps?filter[bundleId]=${KENNUNG}`)).data[0];
   if (!app) throw new Error(`Keine App mit der Kennung ${KENNUNG} gefunden.`);
-  console.log(`App: ${app.attributes.name} (${app.attributes.bundleId})`);
+  console.log(`App: ${app.attributes.name} (${app.attributes.bundleId}), Apple-ID ${app.id}`);
+  // Verwechslung ausschließen: Gibt es denselben Namen noch unter einer anderen Kennung? Andere Apps nennt das Protokoll nicht.
+  const doppelt = (await get('apps?limit=200&fields[apps]=name,bundleId')).data.filter(a => a.id !== app.id && /zeigewerk|tafelregie/i.test(a.attributes.name + a.attributes.bundleId));
+  console.log('App: weitere Einträge mit diesem Namen oder dieser Kennung: ' + (doppelt.map(a => `${a.attributes.name} (${a.attributes.bundleId})`).join(', ') || 'keine'));
   const builds = (await get(`builds?filter[app]=${app.id}&sort=-uploadedDate&limit=5&include=buildBetaDetail,preReleaseVersion`));
   // Uploads stehen hier schon, bevor ein Build sichtbar ist, samt Beanstandungen.
   const uploads = await get(`apps/${app.id}/buildUploads?limit=5`).catch(e => ({ data: [], fehler: e.message }));
   if (uploads.fehler) console.log('Uploads nicht abrufbar: ' + uploads.fehler);
-  for (const { attributes: a } of uploads.data) console.log(`Upload ${a.cfBundleShortVersionString} (${a.cfBundleVersion}): ${JSON.stringify(a.state)}`);
+  for (const { attributes: a } of uploads.data) console.log(`Upload ${a.cfBundleShortVersionString} (${a.cfBundleVersion}): ${JSON.stringify(a.state)}, erstellt ${a.createdDate}, übertragen ${a.uploadedDate}`);
   if (!builds.data.length) console.log('Noch kein Build sichtbar.');
   for (const b of builds.data) {
     const rel = n => { const d = b.relationships[n].data; return d && (builds.included || []).find(i => i.type === d.type && i.id === d.id); };
