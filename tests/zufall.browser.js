@@ -6,7 +6,7 @@ const url = 'file://' + path.join(__dirname, '../www/index.html'), seed0 = +proc
   await Promise.all([[1100, 780], [393, 780], [780, 390], [820, 1180]].map(async ([w, h], n) => {
     const c = await b.newContext({ viewport: { width: w, height: h }, locale: 'de-DE', hasTouch: true }), p = await c.newPage(), errors = [], log = []; p.on('pageerror', e => errors.push(e.stack.split('\n').slice(0, 3).join(' '))); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
     let s = seed0 * 101 + n; const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
-    await p.goto(url);
+    await p.addInitScript(() => { if (!localStorage.getItem('einstellungen')) localStorage.setItem('einstellungen', '{"tools":"all"}'); }); await p.goto(url);
     await p.evaluate(() => {
       const T = window.TR, f = T.render.classView; window.__leak = [];
       const check = (cv, sc, o) => { const x = cv.getContext('2d'); if (!sc.masks.length || !Object.values(sc.slots).some(k => k.image && k.image.__probe)) return;

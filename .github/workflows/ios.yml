@@ -30,7 +30,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser && npm run test:start && npm run test:lessons && npm run test:pdf
+      - name: Bedienung im Browser
+        run: printf '%s\n' browser start simple lessons pdf | xargs -P 3 -I{} npm run test:{}
 
   ios:
     needs: pruefungen

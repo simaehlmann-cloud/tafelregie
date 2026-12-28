@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- id ist die Kennung der Android-Testversionen. Für iOS gilt ios-CFBundleIdentifier, sie ist nach dem ersten Upload endgültig. -->
-<widget id="de.wisdompeak.tafelregie.prototyp" ios-CFBundleIdentifier="de.wisdompeak.tafelregie" version="0.2.3" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+<widget id="de.wisdompeak.tafelregie.prototyp" ios-CFBundleIdentifier="de.wisdompeak.tafelregie" version="0.3.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
   <name short="TafelRegie">TafelRegie</name>
   <description>Vergleichen und aufdecken</description>
   <content src="index.html" />

@@ -12,5 +12,7 @@ module.exports = {
   forgetPhotos: function () { exec(none, none, NAME, 'forgetPhotos', []); },
   // Android: Status- und Navigationsleiste aus- oder einblenden.
   fullscreen: function (on) { exec(none, none, NAME, 'fullscreen', [on]); },
+  // Schlüssel für gespeicherte Stunden. ok('ok:…' oder 'new:…', Base64), Fehler: 'lost' oder 'unavailable'.
+  key: function (reset, ok, error) { exec(ok, error, NAME, 'key', [reset]); },
   close: function () { exec(none, none, NAME, 'close', []); }
 };

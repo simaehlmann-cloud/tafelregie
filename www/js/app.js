@@ -6,9 +6,9 @@
   const $ = id => document.getElementById(id), SLOTS = ['A', 'B', 'C'], PAIR = ['A', 'B'], FULL = [0, 0, 1, 1], HOME = { scale: 1, cx: 0.5, cy: 0.5 };
   const emptySlot = () => ({ image: null, raw: null, quad: null, crop: FULL, redact: [], titleKey: '' });
   // kind: compare (A und B), cover (ein Bild), cloze (Lückentext)
-  const fresh = () => ({ screen: 'start', kind: 'compare', side: 'A', full: false, hand: false, text: '', gaps: [], rounds: null, round: 0, strokes: [], pen: false, pointer: false, covering: false, more: false, quick: false, pages: [], page: 0, bank: false, template: null, check: false, savedId: '', savedName: '', scene: '', slots: { A: emptySlot(), B: emptySlot(), C: emptySlot() }, third: false, showC: false, aid: null, tools: false, words: {}, reading: false, masks: [], promptKeys: null, question: null,
+  const fresh = () => ({ screen: 'start', kind: 'compare', side: 'A', full: false, hand: false, text: '', gaps: [], rounds: null, round: 0, strokes: [], pen: false, pointer: false, covering: false, more: false, quick: false, pages: [], page: 0, bank: false, template: null, check: false, savedId: '', savedName: '', tour: -1, lasered: false, scene: '', slots: { A: emptySlot(), B: emptySlot(), C: emptySlot() }, third: false, showC: false, aid: null, tools: false, words: {}, reading: false, masks: [], promptKeys: null, question: null,
     tool: 'crop', sel: null, undo: [], reveal: L.closed(), view: HOME, phase: 'preview', staggered: false, t0: 0, prep: 0 });
-  let lessons = [], hinted = false;
+  let lessons = [], hinted = false, ways = false;
   let S = fresh(), target = 'A', panels = {}, sureTimer = 0, toastTimer = 0, sendTimer = 0;
   const outCanvas = I.canvas(O.W, O.H);
   outCanvas.getContext('2d', { willReadFrequently: true });
@@ -35,15 +35,18 @@
     const d = ['light', 'dark'].includes(prefs.theme) ? prefs.theme : host;
     if (d) document.documentElement.dataset.theme = d; else delete document.documentElement.dataset.theme;
     theme.strong = !!prefs.strong;
+    document.body.classList.toggle('simple', simple());
   }
+  // Einfache Ansicht: Vorgabe für alle, blendet nur Knöpfe mit der Klasse „extra“ aus
+  function simple() { return prefs.tools !== 'all'; }
   function setPref(k, v) { prefs = { ...prefs, [k]: v }; try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* gilt dann bis zum Schließen */ } applyPrefs(); }
   applyPrefs();
   function paintSettings() {
     const seg = (k, now, list) => `<div class="setting"><span>${t('set_' + k)}</span><div class="seg" role="group">${list.map(([v, l]) => `<button data-a="${k}" data-v="${v}" aria-pressed="${v === now}">${l}</button>`).join('')}</div></div>`;
-    $('setbody').innerHTML = seg('lang', i18n.lang, [['de', 'Deutsch'], ['en', 'English']])
+    $('setbody').innerHTML = seg('tools', simple() ? '1' : '0', [['1', t('toolsFew')], ['0', t('toolsAll')]]) + seg('lang', i18n.lang, [['de', 'Deutsch'], ['en', 'English']])
       + seg('theme', prefs.theme || 'auto', [['auto', t('themeAuto')], ['light', t('themeLight')], ['dark', t('themeDark')]])
       + seg('strong', prefs.strong ? '1' : '0', [['0', t('strongOff')], ['1', t('strongOn')]])
-      + `<p>${t('strongHint')}</p><div class="stack">${['help', 'privacy', 'imprint', 'licenses'].map(k => `<button data-a="read" data-v="${k}">${t('set_' + k)}</button>`).join('')}<button id="wipesaved" data-a="wipesaved">${t('wipeSaved')}</button></div><p class="ver">${t('version', { v: legal.VERSION })}</p>`;
+      + `<p>${t('strongHint')}</p><div class="stack">${S.screen === 'start' ? `<button data-a="tour">${t('tourStart')}</button>` : ''}${['help', 'privacy', 'imprint', 'licenses'].map(k => `<button data-a="read" data-v="${k}">${t('set_' + k)}</button>`).join('')}<button id="wipesaved" data-a="wipesaved">${t('wipeSaved')}</button></div><p class="ver">${t('version', { v: legal.VERSION })}</p>`;
     $('wipesaved').disabled = !lessons.length && !V.load().length;
   }
   function readText(kind) {
@@ -78,7 +81,7 @@
   const editors = {};
   $('panels').innerHTML = SLOTS.map(s => `<section class="panel" aria-label="${s}"><div><b>${s}</b><span class="seg tabs">${SLOTS.map(k => `<button data-a="side" data-v="${k}">${k}</button>`).join('')}</span><span class="gap"></span>
     <button class="zoom" data-a="zoomed" data-s="${s}" data-f="0.67" data-l="zoomMinus">−</button><button class="zoom" data-a="zoomed" data-s="${s}" data-f="1.5" data-l="zoomPlus">+</button><button class="hand" data-a="hand" data-t="hand"></button>
-    <button class="clean" data-a="rotate" data-s="${s}" data-i="rotate" data-t="rotate"></button><button class="clean tone" data-a="tone" data-s="${s}" data-i="tone" data-t="tone"></button><button class="clean" data-a="replace" data-s="${s}" data-i="photo" data-t="replace"></button><button class="fullbtn" data-a="full" data-s="${s}" data-i="full"></button></div>
+    <button class="clean" data-a="rotate" data-s="${s}" data-i="rotate" data-t="rotate"></button><button class="clean tone extra" data-a="tone" data-s="${s}" data-i="tone" data-t="tone"></button><button class="clean" data-a="replace" data-s="${s}" data-i="photo" data-t="replace"></button><button class="fullbtn" data-a="full" data-s="${s}" data-i="full"></button></div>
     <div class="add"><button class="primary" data-a="shoot" data-s="${s}" data-i="photo" data-t="shoot"></button><button data-a="pick" data-s="${s}" data-i="gallery" data-t="pick"></button><small data-t="addHint"></small><button data-a="pickpdf" data-s="${s}" data-t="addPdf"></button></div><canvas id="ed${s}"></canvas></section>`).join('');
   for (const s of SLOTS) editors[s] = editor($('ed' + s), s, {
     get: () => ({ ...S.slots[s], tool: S.screen === 'mask' ? 'mask' : S.tool, words: S.screen === 'mask' ? S.words[s] : null, masks: S.masks.filter(m => m.slot === s), sel: S.sel, hand: S.hand && editors[s].scale > 1 }),
@@ -278,7 +281,7 @@
     if (S.screen !== 'teach' || S.phase === 'paused') laserOff();
     if (S.screen !== 'teach') return;
     if (S.phase === 'paused') { line = null; if (coverDraft) { S.masks = coverDraft.base; coverDraft = null; } }
-    $('teach').style.setProperty('--dock', document.querySelector('.dock').offsetHeight + 'px');
+    $('teach').style.setProperty('--dock', document.querySelector('.dock').offsetHeight + $('coach').offsetHeight + 'px');
     const c = $('stage'), r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
     c.width = Math.max(1, Math.round(r.width * d)); c.height = Math.max(1, Math.round(r.height * d));
     if (S.phase === 'paused') { panels = {}; R.neutral(c, t('paused')); }
@@ -288,9 +291,21 @@
     else sendFrame();
   }
   function setPhase(p) {
-    S.phase = p;
+    S.phase = p; if (p === 'live') S.covering = false; // jetzt soll Antippen aufdecken
     if (p === 'live' && S.t0 && !S.prep) S.prep = Math.round((Date.now() - S.t0) / 1000);
     paint();
+  }
+  // ---------- Einführung ----------
+  // Vier Handgriffe zum Mitmachen. Jeder Schritt gilt als erledigt, sobald er wirklich geklappt hat.
+  const TOUR = [() => S.masks.length > 0, () => S.phase === 'live', () => S.reveal.open.length > 0, () => S.lasered];
+  function paintTour() {
+    if (S.tour > 0 && S.tour < 3 && !S.masks.length) S.tour = 0;
+    while (S.tour >= 0 && S.tour < TOUR.length && TOUR[S.tour]()) S.tour++;
+    const on = S.tour >= 0, end = S.tour === TOUR.length; $('coach').hidden = !on;
+    $('covering').classList.toggle('point', S.tour === 0 && !S.covering); $('pause').classList.toggle('point', on && S.tour > 0 && !end && S.phase !== 'live');
+    if (!on) return;
+    const text = (end ? '' : `${S.tour + 1}/${TOUR.length} `) + t('tour' + (S.tour === 0 && S.covering ? '0b' : S.tour)); if ($('coachtext').textContent !== text) $('coachtext').textContent = text;
+    $('coachend').textContent = t(end ? 'tourDone' : 'tourSkip'); $('coachend').classList.toggle('primary', end);
   }
   // Pause sofort, danach muss neu freigegeben werden
   function interrupt() { if (S.screen === 'teach' && S.phase === 'live') setPhase('paused'); }
@@ -306,7 +321,7 @@
   const aim = (e, p) => e.pointerType === 'touch' ? [p[0], p[1] - 56 * stage.width / stage.clientWidth] : p;
   function laserAt(p) {
     const k = panelAt(...p); if (k) laser = k;
-    const f = panels[laser] && panels[laser].frame; if (!f) return laserOff();
+    const f = panels[laser] && panels[laser].frame; if (!f) return laserOff(); S.lasered = true;
     const clamp = (v, a, n) => Math.min(a + n, Math.max(a, v)), d = stage.width / stage.clientWidth, dot = $('laser');
     const x = clamp(p[0], f[0], f[2]), y = clamp(p[1], f[1], f[3]);
     dot.style.transform = `translate(${stage.offsetLeft + x / d}px,${stage.offsetTop + y / d}px)`; dot.hidden = false;
@@ -442,6 +457,8 @@
     document.body.classList.toggle('full', S.full && (prep || screen === 'teach'));
     document.body.classList.toggle('single', prep && single);
     document.documentElement.lang = i18n.lang;
+    const all = ways || !simple(); $('ways').hidden = !all; $('moreways').hidden = all; $('tourstart').hidden = !!prefs.tour;
+    $('mode').classList.toggle('extra', !S.staggered); $('third').classList.toggle('extra', !S.third); for (const k of ['sheet3', 'sheet4']) $(k).classList.toggle('extra', S.kind !== 'cloze');
     document.querySelectorAll('[data-l]').forEach(e => { e.setAttribute('aria-label', t(e.dataset.l)); });
     document.querySelectorAll('[data-t]').forEach(e => label(e, t(e.dataset.t)));
     $('home').setAttribute('aria-label', t('brandHome'));
@@ -499,6 +516,7 @@
       SLOTS.forEach(s => editors[s].draw());
     }
     if (screen === 'teach') {
+      paintTour();
       const bare = !S.masks.length, deck = S.pages.length, further = S.page < deck - 1; for (const k of ['cover', 'chips', 'all', 'sheet4']) $(k).hidden = bare;
       $('back').hidden = $('next').hidden = bare && !deck; if (deck && S.phase !== 'paused') S.pages[S.page].seen = true;
       $('deck').hidden = !deck; $('decknow').textContent = `${S.page + 1} / ${deck}`; $('deckback').disabled = !S.page; $('deckon').disabled = !further; $('droppage').hidden = !deck; if (!$('droppage').dataset.sure) label($('droppage'), t('dropPage'));
@@ -553,7 +571,7 @@
   function paintTemplates() {
     $('lessons').hidden = !lessons.length;
     $('lessons').innerHTML = `<h2>${t('lessons')}</h2>` + lessons.map(l => `<div><button data-a="lesson" data-v="${l.id}"></button><button data-a="lessonoff" data-v="${l.id}">${t('remove')}</button></div>`).join('');
-    lessons.forEach((l, i) => { $('lessons').querySelectorAll('[data-a=lesson]')[i].textContent = l.name; }); // Name ist Eingabe, nie HTML
+    lessons.forEach((l, i) => { $('lessons').querySelectorAll('[data-a=lesson]')[i].textContent = l.state ? t(l.state === 'locked' ? 'lessonLocked' : 'lessonLost') : l.name; }); // Name ist Eingabe, nie HTML
     const list = V.load();
     $('templates').hidden = !list.length;
     $('templates').innerHTML = `<h2>${t('templates')}</h2>` + list.map((k, i) => { const r = V.read(k);
@@ -589,7 +607,7 @@
   // ---------- Bedienung ----------
   function go(screen) { S.more = false; S.quick = false; if (S.reading) { S.reading = false; T.stop(); } laserOff(); grab = null; if (coverDraft) { S.masks = coverDraft.base; coverDraft = null; } $('toast').textContent = ''; S.screen = screen; S.sel = null; calm(); touches.clear(); paint(); }
   function startLesson(p) { wipeAll(); $('toast').textContent = ''; S = { ...fresh(), ...p }; }
-  function openTeach() { S.reveal = L.closed(); S.view = HOME; S.strokes = []; S.pen = false; S.pointer = S.covering = false; S.aid = null; S.tools = false; S.showC = false; S.phase = 'preview'; S.check = false; if (S.full) setFull(false); go('teach'); if (!hinted) { hinted = true; toast(t('laserHint')); } }
+  function openTeach() { S.reveal = L.closed(); S.view = HOME; S.strokes = []; S.pen = false; S.pointer = S.covering = false; S.aid = null; S.tools = false; S.showC = false; S.phase = 'preview'; S.check = false; if (S.full) setFull(false); go('teach'); if (!hinted && S.tour < 0) { hinted = true; toast(t('laserHint')); } }
   // Eine Runde ist ein Lückentext {text, gaps, prompts} oder eine fertige Bildszene {slots, masks, prompts}
   function setRound(i) {
     const k = S.rounds[i]; S.round = i; S.promptKeys = k.prompts; S.reveal = L.closed(); S.strokes = []; S.view = HOME; S.aid = null; S.staggered = !!k.staggered;
@@ -619,7 +637,7 @@
     async wipesaved(b) {
       if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t('wipeSure'); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = t('wipeSaved'); } }, 4000); return; }
       b.disabled = true; let ok = true;
-      for (const l of await D.list()) try { await D.remove(l.id); } catch (e) { ok = false; }
+      try { await D.wipe(); } catch (e) { ok = false; }
       while (V.load().length) if (!V.remove(0)) { ok = false; break; }
       await refreshLessons(); S.savedId = S.savedName = ''; paint(); toast(t(ok ? 'wipeOk' : 'wipeFail'));
     },
@@ -645,6 +663,18 @@
     cover1() { startLesson({ screen: 'clean', kind: 'cover' }); paint(); S.quick = true; actions.pick({ dataset: { s: 'A' } }); },
     cover1cam() { startLesson({ screen: 'clean', kind: 'cover' }); paint(); S.quick = true; actions.shoot({ dataset: { s: 'A' } }); },
     cover1pdf() { startLesson({ screen: 'clean', kind: 'cover' }); paint(); S.quick = true; actions.pickpdf({ dataset: { s: 'A' } }); },
+    moreways() { ways = true; paint(); $('ways').querySelector('button').focus(); },
+    tools(b) {
+      setPref('tools', b.dataset.v === '1' ? 'few' : 'all');
+      if (simple()) { S.aid = null; S.tools = false; if (S.tool === 'warp') S.tool = 'crop'; } else if (!$('setdlg').open) toast(t('toolsHint'));
+      paint();
+    },
+    tour() {
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      const m = examples.math(i18n.lang); startLesson({ kind: 'cover', tour: 0, slots: { A: { ...emptySlot(), ...m.slots.A, titleKey: '', example: true }, B: emptySlot(), C: emptySlot() } }); openTeach();
+    },
+    // Wer unterwegs ein eigenes Foto dazugenommen hat, behält die Stunde
+    tourend() { setPref('tour', 'done'); S.tour = -1; if (S.pages.length) paint(); else actions.discard(); },
     demo() {
       const m = examples.math(i18n.lang); startLesson({ kind: 'cover', slots: { A: { ...emptySlot(), ...m.slots.A, titleKey: '', example: true }, B: emptySlot(), C: emptySlot() } });
       S.masks = m.masks.filter(k => k.slot === 'A'); openTeach();
@@ -710,7 +740,7 @@
       const result = await saveFile(name, pdf); $('sheetnote').textContent = t('s_' + result);
     },
     pen() { S.pen = !S.pen; S.pointer = S.covering = false; paint(); },
-    covering() { S.covering = !S.covering; S.pen = S.pointer = false; paint(); if (S.covering) toast(t('coveringHint')); },
+    covering() { S.covering = !S.covering; S.pen = S.pointer = false; paint(); if (S.covering && S.tour < 0) toast(t('coveringHint')); },
     pointer() { S.pointer = !S.pointer; S.pen = S.covering = false; paint(); if (S.pointer) toast(t('pointerHint')); },
     penundo() { S.strokes = S.strokes.slice(0, -1); paint(); },
     async photos() {

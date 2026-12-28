@@ -8,14 +8,17 @@ let ok = 0, bad = 0;
   async function open(w, h, ctx) {
     ctx = ctx || await browser.newContext({ viewport: { width: w, height: h }, locale: 'de-DE' }); const p = await ctx.newPage();
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
-    await p.goto(url); await p.evaluate(() => { const r = window.TR.render, c = r.classView; r.classView = (a, s) => { window.__last = s; return c(a, s); }; }); return p;
+    await p.addInitScript(() => { if (!localStorage.getItem('einstellungen')) localStorage.setItem('einstellungen', '{"tools":"all"}'); }); await p.goto(url); await p.evaluate(() => { const r = window.TR.render, c = r.classView; r.classView = (a, s) => { window.__last = s; return c(a, s); }; }); return p;
   }
   const lang = async p => { await act(p, 'settings'); await p.locator('#setbody [data-a=lang][aria-pressed=false]').click(); await p.locator('#setdlg [data-a=closedlg]').click(); };
   // Knöpfe unter „Mehr“ erst aufklappen
   const act = async (p, a, v) => { const q = `[data-a=${a}]${v !== undefined ? `[data-v="${v}"]` : ''}`; if (!await p.locator(q + ':visible').count() && await p.locator('#more[hidden]').count() && await p.locator('#more ' + q).count() && await p.locator('#moretools').isVisible()) await p.locator('#moretools').click(); await p.locator(q + ':visible').first().click(); };
   const shot = (p, n) => p.screenshot({ path: path.join(out, n + '.png') });
   const steps = p => p.locator('#chips button').evaluateAll(b => b.map(x => x.dataset.s).join(' '));
-  const raw = p => p.evaluate(() => new Promise(r => { const o = indexedDB.open('tafelregie', 1); o.onsuccess = () => { const q = o.result.transaction('stunden').objectStore('stunden').getAll(); q.onsuccess = () => { o.result.close(); r(q.result); }; }; }));
+  const raw = p => p.evaluate(() => new Promise(r => { const o = indexedDB.open('tafelregie'); o.onsuccess = () => { const q = o.result.transaction('stunden').objectStore('stunden').getAll(); q.onsuccess = () => { o.result.close(); r(q.result); }; }; }));
+  // Was wirklich auf dem Gerät liegt, als Text. Muss ohne lesbare Inhalte sein.
+  const disk = p => p.evaluate(async () => { const o = await new Promise(r => { const q = indexedDB.open('tafelregie'); q.onsuccess = () => r(q.result); }); const all = await new Promise(r => { const q = o.transaction('stunden').objectStore('stunden').getAll(); q.onsuccess = () => r(q.result); }); o.close(); const d = new TextDecoder('latin1'); return all.map(l => JSON.stringify(l) + (l.head ? d.decode(l.head.data) + d.decode(l.body.data) : '')).join('\n'); });
+  const list = p => p.evaluate(() => window.TR.store.list());
   const save = async (p, name) => { await p.fill('#keepname', name); await act(p, 'keepsave'); await p.waitForFunction(() => /gespeichert/.test(document.getElementById('toast').textContent)); };
   const leave = async p => { await act(p, 'home'); await act(p, 'discard'); };
   const tests = {
@@ -26,7 +29,8 @@ let ok = 0, bad = 0;
       await act(p, 'toMask'); for (const id of ['#edA', '#edB']) { const r = await p.locator(id).boundingBox(); await p.mouse.move(r.x + r.width * 0.3, r.y + r.height * 0.45); await p.mouse.down(); await p.mouse.move(r.x + r.width * 0.6, r.y + r.height * 0.53, { steps: 3 }); await p.mouse.up(); }
       await p.fill('#question', 'Wer hat recht?'); await act(p, 'toTeach'); await act(p, 'pause'); await act(p, 'next'); await act(p, 'pen'); await p.mouse.move(300, 300); await p.mouse.down(); await p.mouse.move(350, 330); await p.mouse.up();
       await act(p, 'end'); await shot(p, 'k0-ende'); await act(p, 'keep'); await shot(p, 'k1-speichern'); await save(p, '<b>Klasse 7</b>'); await leave(p);
-      const d = await raw(p); assert.equal(d.length, 1); assert.deepEqual(Object.keys(d[0]).sort(), ['bank', 'gaps', 'id', 'kind', 'masks', 'name', 'promptKeys', 'question', 'slots', 'staggered', 'text', 'time', 'version']);
+      const d = await raw(p); assert.equal(d.length, 1); assert.deepEqual(Object.keys(d[0]).sort(), ['body', 'head', 'id', 'version']); assert.ok(!/Klasse|recht|data:image|masks/.test(await disk(p)), 'lesbare Inhalte in der Datenbank');
+      const inner = await p.evaluate(async id => { const l = await window.TR.store.load(id); delete l.images; delete l.more; return Object.keys(l).sort(); }, d[0].id); assert.deepEqual(inner, ['bank', 'gaps', 'id', 'kind', 'masks', 'name', 'promptKeys', 'question', 'slots', 'staggered', 'text', 'time', 'version']);
       const q = await open(1100, 780, p.context()); await q.waitForSelector('#lessons button'); await shot(q, 'k2-start'); assert.equal(await q.locator('#lessons b').count(), 0); await act(q, 'lesson');
       await q.waitForSelector('#stage:visible'); assert.equal(await steps(q), 'closed'); assert.equal(await q.locator('#status').textContent(), 'Nur Vorschau'); await shot(q, 'k3-geoeffnet');
       assert.deepEqual(await q.evaluate(() => [window.__last.prompt, window.__last.strokes.length]), ['Wer hat recht?', 0]);
@@ -41,7 +45,30 @@ let ok = 0, bad = 0;
     async 'Speicher voll: Fehler wird gemeldet, alte Fassung bleibt'() {
       const p = await open(1100, 780); await act(p, 'math'); await act(p, 'end'); await act(p, 'keep'); await save(p, 'Alt');
       await p.evaluate(() => { IDBObjectStore.prototype.put = function () { this.transaction.abort(); return {}; }; }); await act(p, 'end'); await act(p, 'keep'); await p.fill('#keepname', 'Neu'); await act(p, 'keepsave');
-      await p.waitForFunction(() => /nicht geklappt/.test(document.getElementById('keepnote').textContent)); assert.equal((await raw(p))[0].name, 'Alt');
+      await p.waitForFunction(() => /nicht geklappt/.test(document.getElementById('keepnote').textContent)); assert.equal((await list(p))[0].name, 'Alt');
+    },
+    async 'Alte unverschlüsselte Stunde wird umgestellt und lässt sich öffnen'() {
+      const ctx = await browser.newContext({ viewport: { width: 1100, height: 780 }, locale: 'de-DE' });
+      // Datenbank anlegen, wie es 0.2.3 tat, bevor die App startet
+      const z = await ctx.newPage(); await z.goto('file://' + path.join(__dirname, '../www/vendor/andika/LICENSE.txt'));
+      await z.evaluate(() => new Promise((ok, no) => { const r = indexedDB.open('tafelregie', 1); r.onupgradeneeded = () => r.result.createObjectStore('stunden', { keyPath: 'id' }); r.onerror = no;
+        r.onsuccess = () => { const x = r.result.transaction('stunden', 'readwrite'); x.objectStore('stunden').put({ id: '17', version: 1, time: 17, name: 'Altbestand', kind: 'cloze', slots: {}, masks: [{ slot: 'A', rect: [0.1, 0.1, 0.2, 0.1], step: 1 }], text: 'Rot und blau.', gaps: [{ from: 0, to: 3 }], question: null, promptKeys: null, staggered: false, bank: false }); x.oncomplete = () => { r.result.close(); ok(); }; }; }));
+      const p = await open(0, 0, ctx); await p.waitForSelector('#lessons button'); assert.equal(await p.locator('#lessons button').first().textContent(), 'Altbestand');
+      await p.waitForFunction(async () => (await new Promise(r => { const o = indexedDB.open('tafelregie'); o.onsuccess = () => { const q = o.result.transaction('stunden').objectStore('stunden').getAll(); q.onsuccess = () => { o.result.close(); r(q.result); }; }; }))[0].version === 2);
+      assert.ok(!/Altbestand|Rot und/.test(await disk(p))); await p.reload(); await p.waitForSelector('#lessons button'); await act(p, 'lesson'); await p.waitForSelector('#stage:visible'); assert.equal(await steps(p), 'closed');
+    },
+    async 'Falscher Schlüssel oder veränderte Daten: ehrlich gemeldet, nichts gelöscht, Entfernen geht'() {
+      const p = await open(1100, 780); await act(p, 'math'); await act(p, 'end'); await act(p, 'keep'); await save(p, 'Eins'); await leave(p); await p.waitForSelector('#lessons button');
+      await p.evaluate(() => new Promise(async r => { const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); const o = indexedDB.open('tafelregie'); o.onsuccess = () => { const x = o.result.transaction('schluessel', 'readwrite'); x.objectStore('schluessel').put(k, 'schluessel'); x.oncomplete = () => { o.result.close(); r(); }; }; }));
+      await p.reload(); await p.waitForSelector('#lessons button'); assert.equal(await p.locator('#lessons button').first().textContent(), 'Nicht mehr lesbar'); await act(p, 'lesson'); await p.waitForFunction(() => /nicht mehr öffnen/.test(document.getElementById('toast').textContent)); assert.equal((await raw(p)).length, 1);
+      await act(p, 'lessonoff'); await act(p, 'lessonoff'); await p.waitForFunction(() => document.getElementById('lessons').hidden); assert.equal((await raw(p)).length, 0);
+    },
+    async 'Alles löschen entfernt Stunden und tauscht den Schlüssel'() {
+      const p = await open(1100, 780); await act(p, 'math'); await act(p, 'end'); await act(p, 'keep'); await save(p, 'Weg'); const old = (await raw(p))[0]; assert.equal(old.version, 2); await leave(p); await p.waitForSelector('#lessons button');
+      const before = await p.evaluateHandle(() => window.TR.store.list().then(() => new Promise(r => { const o = indexedDB.open('tafelregie'); o.onsuccess = () => { const q = o.result.transaction('stunden').objectStore('stunden').getAll(); q.onsuccess = () => { o.result.close(); r(q.result[0]); }; }; })));
+      await act(p, 'settings'); await act(p, 'wipesaved'); await act(p, 'wipesaved'); await p.waitForFunction(() => /sind gelöscht/.test(document.getElementById('toast').textContent)); assert.equal((await raw(p)).length, 0);
+      // Alte Fassung zurückspielen: mit dem neuen Schlüssel unlesbar
+      await p.evaluate(l => new Promise(r => { const o = indexedDB.open('tafelregie'); o.onsuccess = () => { const x = o.result.transaction('stunden', 'readwrite'); x.objectStore('stunden').put(l); x.oncomplete = () => { o.result.close(); r(); }; }; }), before); assert.equal((await list(p))[0].state, 'lost');
     },
     async 'Englisch: erst Zeitangabe, dann Verb'() {
       const p = await open(1100, 780); await act(p, 'scene', 'english'); assert.equal(await steps(p), 'closed closed closed closed'); await shot(p, 'e1'); await act(p, 'pause'); await act(p, 'next'); await act(p, 'next'); await shot(p, 'e2');

@@ -10,7 +10,7 @@ let ok = 0, bad = 0;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale: 'de-DE', acceptDownloads: true }), p = await ctx.newPage();
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
     ctx.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) net.push(r.url()); });
-    await p.goto(url); await p.evaluate(() => { const o = window.TR.editor, r = window.TR.render, c = r.classView; r.classView = (a, s) => { window.__last = s; return c(a, s); }; }); return p;
+    await p.addInitScript(() => { if (!localStorage.getItem('einstellungen')) localStorage.setItem('einstellungen', '{"tools":"all"}'); }); await p.goto(url); await p.evaluate(() => { const o = window.TR.editor, r = window.TR.render, c = r.classView; r.classView = (a, s) => { window.__last = s; return c(a, s); }; }); return p;
   }
   // Knöpfe unter „Mehr“ erst aufklappen
   const act = async (p, a, v) => { const q = `[data-a=${a}]${v !== undefined ? `[data-v="${v}"]` : ''}`; if (!await p.locator(q + ':visible').count() && await p.locator('#more[hidden]').count() && await p.locator('#more ' + q).count() && await p.locator('#moretools').isVisible()) await p.locator('#moretools').click(); await p.locator(q + ':visible').first().click(); };

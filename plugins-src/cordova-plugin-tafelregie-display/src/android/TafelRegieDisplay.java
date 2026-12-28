@@ -5,6 +5,7 @@ import android.app.Presentation;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -16,6 +17,9 @@ import android.graphics.drawable.Drawable;
 import android.hardware.display.DisplayManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyPermanentlyInvalidatedException;
+import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.view.Display;
 import android.view.WindowManager;
@@ -35,10 +39,21 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.security.GeneralSecurityException;
+import java.security.Key;
+import java.security.KeyStore;
+import java.security.SecureRandom;
+import java.util.Arrays;
+
+import javax.crypto.AEADBadTagException;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.spec.GCMParameterSpec;
 
 /** Versuch: zeigt fertige Bilder über android.app.Presentation auf einem zweiten Bildschirm. */
 public class TafelRegieDisplay extends CordovaPlugin {
     private static final int SAVE = 7301;
+    private static final String KEYSTORE = "AndroidKeyStore", ALIAS = "tafelregie_stunden";
     private static final int NEUTRAL = Color.rgb(29, 66, 55);
     private ClassScreen screen;
     private CallbackContext events;
@@ -78,6 +93,11 @@ public class TafelRegieDisplay extends CordovaPlugin {
             case "forgetPhotos":
                 cordova.getThreadPool().execute(this::forgetPhotos);
                 break;
+            case "key": {
+                final boolean reset = args.getBoolean(0);
+                cordova.getThreadPool().execute(() -> key(reset, cb));
+                return true;
+            }
             case "fullscreen": {
                 final boolean on = args.getBoolean(0);
                 cordova.getActivity().runOnUiThread(() -> fullscreen(on));
@@ -91,6 +111,45 @@ public class TafelRegieDisplay extends CordovaPlugin {
         }
         cb.success();
         return true;
+    }
+
+    /* Schlüssel für gespeicherte Stunden: 32 Zufallsbytes, abgelegt nur in einer Fassung, die ein Schlüssel aus dem
+       Android Keystore verschlüsselt. Der verlässt das Gerät nicht. Ein neuer Schlüssel macht alte Stunden unlesbar,
+       deshalb entsteht er nur beim ersten Mal oder auf ausdrücklichen Wunsch, nie nach einem Fehler. */
+    private synchronized void key(boolean reset, CallbackContext cb) {
+        byte[] plain = null;
+        try {
+            SharedPreferences prefs = cordova.getActivity().getSharedPreferences("tafelregie_schluessel", Context.MODE_PRIVATE);
+            String kept = prefs.getString("stunden", null);
+            KeyStore store = KeyStore.getInstance(KEYSTORE);
+            store.load(null);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            if (kept != null && !reset) {
+                String[] part = kept.split(":");
+                Key wrap = store.getKey(ALIAS, null);
+                if (wrap == null) { cb.error("lost"); return; }
+                cipher.init(Cipher.DECRYPT_MODE, wrap, new GCMParameterSpec(128, Base64.decode(part[0], Base64.NO_WRAP)));
+                plain = cipher.doFinal(Base64.decode(part[1], Base64.NO_WRAP));
+                cb.success("ok:" + Base64.encodeToString(plain, Base64.NO_WRAP));
+                return;
+            }
+            KeyGenerator maker = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE);
+            maker.init(new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build());
+            cipher.init(Cipher.ENCRYPT_MODE, maker.generateKey());
+            plain = new byte[32];
+            new SecureRandom().nextBytes(plain);
+            String wrapped = Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP) + ":" + Base64.encodeToString(cipher.doFinal(plain), Base64.NO_WRAP);
+            // Erst herausgeben, wenn er sicher abgelegt ist
+            if (!prefs.edit().putString("stunden", wrapped).commit()) { cb.error("unavailable"); return; }
+            cb.success("new:" + Base64.encodeToString(plain, Base64.NO_WRAP));
+        } catch (KeyPermanentlyInvalidatedException | AEADBadTagException e) {
+            cb.error("lost");
+        } catch (GeneralSecurityException | IOException | RuntimeException e) {
+            cb.error("unavailable");
+        } finally {
+            if (plain != null) Arrays.fill(plain, (byte) 0);
+        }
     }
 
     // Leisten ausblenden. Wischen vom Rand holt sie kurz zurück.

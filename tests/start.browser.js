@@ -6,7 +6,7 @@ const url = 'file://' + path.join(__dirname, '../www/index.html'), out = process
   // Knöpfe unter „Mehr“ erst aufklappen
   const act = async (p, a, v) => { const q = `[data-a=${a}]${v !== undefined ? `[data-v="${v}"]` : ''}`; if (!await p.locator(q + ':visible').count() && await p.locator('#more[hidden]').count() && await p.locator('#more ' + q).count() && await p.locator('#moretools').isVisible()) await p.locator('#moretools').click(); await p.locator(q + ':visible').first().click(); }, vis = (p, q) => p.locator(q).isVisible();
   const open = async (w, h) => {
-    const c = await b.newContext({ viewport: { width: w, height: h }, locale: 'de-DE', hasTouch: true }), p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text())); await p.goto(url);
+    const c = await b.newContext({ viewport: { width: w, height: h }, locale: 'de-DE', hasTouch: true }), p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text())); await p.addInitScript(() => { if (!localStorage.getItem('einstellungen')) localStorage.setItem('einstellungen', '{"tools":"all"}'); }); await p.goto(url);
     await p.evaluate(() => { const r = window.TR.render, f = r.classView; r.classView = (a, s) => { const o = f(a, s); if (a.id === 'stage') window.__l = { o, s }; return o; }; }); return p;
   };
   const photo = async p => { const png = Buffer.from(await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 700; const x = c.getContext('2d'); x.fillStyle = '#00f'; x.fillRect(0, 0, 900, 700); return c.toDataURL().split(',')[1]; }), 'base64'); await p.setInputFiles('#file', { name: 'a.png', mimeType: 'image/png', buffer: png }); await p.waitForSelector('#teach:visible'); };
@@ -67,7 +67,7 @@ const url = 'file://' + path.join(__dirname, '../www/index.html'), out = process
   });
   await check('Pause und zweiter Finger brechen das Aufziehen ab', 1100, 780, async p => {
     await act(p, 'cover1'); await photo(p); await act(p, 'pause'); await act(p, 'covering');
-    const a = await at(p, 0.3, 0.3), z = await at(p, 0.6, 0.6), n = () => p.evaluate(() => window.__l.s.masks.length); await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(...z); assert.equal(await n(), 1); await p.keyboard.press('p'); await p.mouse.up(); await act(p, 'pause'); assert.equal(await n(), 0);
+    const a = await at(p, 0.3, 0.3), z = await at(p, 0.6, 0.6), n = () => p.evaluate(() => window.__l.s.masks.length); await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(...z); assert.equal(await n(), 1); await p.keyboard.press('p'); await p.mouse.up(); await act(p, 'pause'); assert.equal(await n(), 0); await act(p, 'covering');
     const cdp = await p.context().newCDPSession(p), send = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y], id) => ({ x, y, id })) });
     await send('touchStart', [a]); await send('touchMove', [z]); assert.equal(await n(), 1); await send('touchStart', [z, a]); assert.equal(await n(), 0); await send('touchEnd', []);
   });

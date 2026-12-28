@@ -7,7 +7,7 @@ let ok = 0, bad = 0;
   async function open(w, h) {
     const c = await b.newContext({ viewport: { width: w, height: h }, locale: 'de-DE', hasTouch: true }), p = await c.newPage();
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text())); c.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) net.push(r.url()); });
-    await p.goto(url); await p.evaluate(() => { const T = window.TR, f = T.render.classView; T.render.classView = (a, s) => { const o = f(a, s); if (a.id === 'stage') window.__p = { o, s, a, d: a.width / a.clientWidth }; return o; }; const bake = T.image.bake; window.__src = []; T.image.bake = (s, ...r) => { window.__src.push(s); return bake(s, ...r); }; });
+    await p.addInitScript(() => { if (!localStorage.getItem('einstellungen')) localStorage.setItem('einstellungen', '{"tools":"all"}'); }); await p.goto(url); await p.evaluate(() => { const T = window.TR, f = T.render.classView; T.render.classView = (a, s) => { const o = f(a, s); if (a.id === 'stage') window.__p = { o, s, a, d: a.width / a.clientWidth }; return o; }; const bake = T.image.bake; window.__src = []; T.image.bake = (s, ...r) => { window.__src.push(s); return bake(s, ...r); }; });
     return p;
   }
   // Knöpfe unter „Mehr“ erst aufklappen

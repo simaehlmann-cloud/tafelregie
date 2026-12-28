@@ -3,7 +3,7 @@
    Ändert sich eine Funktion, muss die Datenschutzerklärung hier mitgeändert werden. */
 (function () {
   'use strict';
-  const VERSION = '0.2.3', MAIL = 'smaehlmann.appdev@gmail.com';
+  const VERSION = '0.3.0', MAIL = 'smaehlmann.appdev@gmail.com';
   const owner = (inh, land) => `Wisdompeak Apps\n${inh}: Simon Mählmann\nOderstraße 13\n28844 Weyhe\n${land}`;
   const imprint = {
     de: [
@@ -33,8 +33,8 @@
       ['3. Während einer Stunde', ['Fotos, PDF-Seiten, Texte, Abdeckungen und Striche liegen im Arbeitsspeicher. Mit „Beenden“ entfernt die App sie, wenn Sie nicht vorher „Speichern“ gewählt haben. Originale in Ihrer Galerie oder Dateiablage verändert oder löscht die App nicht.',
         'Zuschneiden, Gerade ziehen, Kontrast und Texterkennung laufen auf dem Gerät. „Schwärzen“ entfernt die Bildpunkte aus der Arbeitskopie. Handschrift und Inhalt können eine Person trotzdem erkennbar machen.']],
       ['4. Was dauerhaft gespeichert wird', ['Nur auf Ihren Wunsch speichert die App auf dem Gerät:',
-        ['Stunden: die bereinigten Bilder oder der Text, Abdeckungen und Reihenfolge, Arbeitsauftrag, der von Ihnen vergebene Name und der Zeitpunkt', 'Schablonen: nur Flächen und Reihenfolge, ohne Bild und Text', 'Einstellungen: Sprache, Darstellung und Kontrast der Abdeckungen'],
-        'Stunden liegen in der Datenbank der App (IndexedDB), Schablonen und Einstellungen in ihrem lokalen Speicher (localStorage). Die App überträgt sie nicht. Sie sind nicht zusätzlich verschlüsselt. Eine gespeicherte Stunde enthält auch das, was abgedeckt ist. Löschen können Sie Stunden und Schablonen einzeln auf der Startseite oder zusammen in den Einstellungen. Beim Deinstallieren entfernt das Betriebssystem in der Regel die Daten der App.',
+        ['Stunden: die bereinigten Bilder oder der Text, Abdeckungen und Reihenfolge, Arbeitsauftrag, der von Ihnen vergebene Name und der Zeitpunkt', 'Schablonen: nur Flächen und Reihenfolge, ohne Bild und Text', 'Einstellungen: Sprache, Darstellung, Kontrast der Abdeckungen, gewählte Werkzeuge und ob die Einführung beendet ist'],
+        'Stunden liegen in der Datenbank der App (IndexedDB), Schablonen und Einstellungen in ihrem lokalen Speicher (localStorage). Die App überträgt sie nicht. Gespeicherte Stunden sind einschließlich Name und Zeitpunkt verschlüsselt (AES-256-GCM). In der installierten App schützt der Schlüsselspeicher des Betriebssystems den Schlüssel, und er bleibt auf diesem Gerät. Deshalb lassen sich Stunden nicht auf ein anderes Gerät übernehmen. Läuft TafelRegie im Browser, liegt der Schlüssel im Speicher des Browsers und schützt schwächer. Schablonen und Einstellungen sind nicht verschlüsselt. Wer Ihr entsperrtes Gerät benutzt, kann die App und gespeicherte Stunden öffnen. Eine gespeicherte Stunde enthält auch das, was abgedeckt ist. Löschen können Sie Stunden und Schablonen einzeln auf der Startseite oder zusammen in den Einstellungen. Beim Deinstallieren entfernt das Betriebssystem in der Regel die Daten der App.',
         'Auf Android ist die App so eingestellt, dass sie an der Gerätesicherung nicht teilnimmt. Sicherungen durch das Betriebssystem oder den Gerätehersteller kann der Anbieter nicht vollständig ausschließen.']],
       ['5. Daten von Schülerinnen und Schülern', ['Wenn Sie Schülerarbeiten fotografieren oder zeigen, verarbeiten Sie möglicherweise personenbezogene Daten in eigener Verantwortung. Beachten Sie die Vorgaben Ihrer Schule und die Regelungen Ihres Landes. Schwärzen Sie Namen, und verwenden Sie keine Namen in Titeln gespeicherter Stunden.']],
       ['6. Kamera, Fotos und Dateien', ['Für eine Aufnahme öffnet sich die Kamera Ihres Geräts, für vorhandene Bilder und PDFs die Auswahl des Betriebssystems. Die App erhält nur, was Sie dort aufnehmen oder auswählen. Auf Android löscht die App die Zwischendatei der Aufnahme nach der Übernahme und beim nächsten Start.',
@@ -52,8 +52,8 @@
       ['3. During a lesson', ['Photos, PDF pages, texts, covers and strokes are held in memory. “End” removes them unless you chose “Save” first. The app does not change or delete originals in your gallery or files.',
         'Cropping, straightening, contrast and text recognition run on the device. “Redact” removes the pixels from the working copy. Handwriting and content may still identify a person.']],
       ['4. What is stored permanently', ['Only if you ask for it, the app stores on the device:',
-        ['Lessons: the cleaned pictures or the text, covers and their order, the question, the name you give and the time', 'Templates: areas and order only, no picture and no text', 'Settings: language, appearance and contrast of the covers'],
-        'Lessons are kept in the app’s database (IndexedDB), templates and settings in its local storage. The app does not transmit them. They are not additionally encrypted. A saved lesson also contains what is covered. You can delete lessons and templates one by one on the start page or all at once in the settings. When you uninstall the app, the operating system normally removes its data.',
+        ['Lessons: the cleaned pictures or the text, covers and their order, the question, the name you give and the time', 'Templates: areas and order only, no picture and no text', 'Settings: language, appearance, contrast of the covers, chosen tools and whether the introduction is finished'],
+        'Lessons are kept in the app’s database (IndexedDB), templates and settings in its local storage. The app does not transmit them. Saved lessons, including name and time, are encrypted (AES-256-GCM). In the installed app the operating system’s key store protects the key, which stays on this device. Lessons can therefore not be moved to another device. If TafelRegie runs in a browser, the key is kept in the browser’s storage and protects less well. Templates and settings are not encrypted. Anyone using your unlocked device can open the app and saved lessons. A saved lesson also contains what is covered. You can delete lessons and templates one by one on the start page or all at once in the settings. When you uninstall the app, the operating system normally removes its data.',
         'On Android the app is set not to take part in device backups. The provider cannot fully rule out backups made by the operating system or the device manufacturer.']],
       ['5. Student data', ['If you photograph or show student work, you may be processing personal data under your own responsibility. Follow your school’s rules and the law that applies to you. Redact names, and do not use names in the titles of saved lessons.']],
       ['6. Camera, photos and files', ['To take a photo your device’s camera opens; existing pictures and PDFs are chosen in the system picker. The app only receives what you take or choose there. On Android it deletes the temporary file of a new photo after importing it and at the next start.',
@@ -69,18 +69,20 @@
   };
   const help = {
     de: [
-      ['Ein Foto zeigen', ['Wähle auf der Startseite ein Foto oder eine PDF-Seite. Du siehst zuerst eine Vorschau. Erst mit „Zeigen“ gibst du das Foto für die Klasse frei. Unter „Mehr“ kannst du es zuschneiden, gerade ziehen und Namen schwärzen.']],
+      ['Ein Foto zeigen', ['Wähle auf der Startseite ein Foto oder eine PDF-Seite. Du siehst zuerst eine Vorschau. Erst mit „Zeigen“ gibst du das Foto für die Klasse frei. Unter „Mehr“ kannst du es zuschneiden und Namen schwärzen.']],
+      ['Einfache Ansicht', ['Am Anfang zeigt die App nur die wichtigsten Knöpfe. Gerade ziehen, Kontrast, Fokuslicht, Lupe, Lesefenster, Texterkennung und Schablonen kommen mit „Alle Werkzeuge zeigen“ unter „Mehr“ dazu. In den Einstellungen wechselst du hin und zurück.']],
       ['Mehrere Fotos', ['Wähle gleich mehrere aus oder nimm mit „Foto dazu“ weitere auf, bis zu zwölf. Zum Blättern wischst du über das Bild oder tippst auf die Pfeile.', 'Ein Foto, das du selbst noch nicht vor dir hattest, erscheint zuerst nur als Vorschau.']],
-      ['Stellen abdecken', ['Schalte „Abdecken“ ein und ziehe über die Stelle. Das geht in der Vorschau und mitten in der Stunde.', 'Schalte „Abdecken“ wieder aus und tippe auf eine Abdeckung, um sie zu öffnen oder zu schließen. Verschieben, ordnen und löschen kannst du sie unter „Mehr“.']],
+      ['Stellen abdecken', ['Schalte „Abdecken“ ein und ziehe über die Stelle. Das geht in der Vorschau und mitten in der Stunde.', 'Mit „Zeigen“ schaltet sich „Abdecken“ von selbst aus. Tippe dann auf eine Abdeckung, um sie zu öffnen oder zu schließen. Verschieben, ordnen und löschen kannst du sie unter „Mehr“.']],
       ['Laserpunkt', ['Halte den Finger auf dem Bild oder schalte „Laser“ ein. Der Punkt liegt ein Stück über dem Finger.']],
       ['Vergleichen und Lückentext', ['Beim Vergleich deckst du denselben Schritt in zwei Lösungen gemeinsam auf. Beim Lückentext tippst du die Wörter an, die fehlen sollen.']],
       ['Schwärzen oder abdecken?', ['Schwärzen entfernt Namen endgültig aus der Arbeitskopie. Abdecken ist nur für die Klasse gedacht und lässt sich wieder öffnen.']],
       ['Beamer', ['Bei Spiegelung sieht die Klasse alles, was auf deinem Gerät zu sehen ist. Mit „Beamer testen“ prüfst du, ob dein Gerät ein eigenes Bild ausgeben kann.']]
     ],
     en: [
-      ['Show a photo', ['Choose a photo or a PDF page on the start page. You see a preview first. The class only sees the photo once you tap “Show”. Under “More” you can crop it, straighten it and redact names.']],
+      ['Show a photo', ['Choose a photo or a PDF page on the start page. You see a preview first. The class only sees the photo once you tap “Show”. Under “More” you can crop it and redact names.']],
+      ['Simple view', ['At first the app only shows the most important buttons. Straightening, contrast, spotlight, magnifier, reading window, text recognition and templates appear with “Show all tools” under “More”. You can switch back and forth in the settings.']],
       ['Several photos', ['Choose several at once or add more with “Add photo”, up to twelve. To turn the page, swipe across the picture or tap the arrows.', 'A photo you have not looked at yet appears as a preview first.']],
-      ['Cover parts', ['Switch on “Cover” and drag over the area. This works in the preview and in the middle of a lesson.', 'Switch “Cover” off again and tap a cover to open or close it. You can move, reorder and delete covers under “More”.']],
+      ['Cover parts', ['Switch on “Cover” and drag over the area. This works in the preview and in the middle of a lesson.', '“Show” switches “Cover” off by itself. Then tap a cover to open or close it. You can move, reorder and delete covers under “More”.']],
       ['Laser dot', ['Hold your finger on the picture or switch on “Laser”. The dot appears a little above your finger.']],
       ['Comparing and gap texts', ['When comparing, you uncover the same step in two solutions together. In a gap text, you tap the words that should be missing.']],
       ['Redact or cover?', ['Redacting removes names from the working copy for good. Covering is only meant for the class and can be opened again.']],

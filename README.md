@@ -1,6 +1,6 @@
 # TafelRegie, kleiner Prototyp
 
-Stand: 26. Dezember 2026. Umfang von Etappe A, dazu aus Etappe B der PDF-Import, Arbeitsblatt und Lösung als PDF, die Wortbank, gespeicherte Stunden, Texterkennung und alle fünf Fachbeispiele. Außerdem: gerade ziehen, Kontrast, Laserpunkt, Fokuslicht, Lupe, Lesefenster, Vorher/Nachher-Schieber und dritter Lösungsweg. Etappe A: zwei Lösungen vergleichen, ein Bild verdecken, Lückentext mit manuellen Lücken, zuschneiden, dauerhaft schwärzen, Masken koppeln, aufdecken, Stift, bildfreie Schablone, Mathe- und Deutschszene, technischer Versuch zur getrennten Ausgabe. Oberfläche Deutsch und Englisch, hell und dunkel. Fotos und Texte werden nicht übertragen und nur gespeichert, wenn die Lehrkraft „Speichern“ wählt.
+Stand: 28. Dezember 2026, Version 0.3.0. Umfang von Etappe A, dazu aus Etappe B der PDF-Import, Arbeitsblatt und Lösung als PDF, die Wortbank, gespeicherte Stunden, Texterkennung und alle fünf Fachbeispiele. Außerdem: gerade ziehen, Kontrast, Laserpunkt, Fokuslicht, Lupe, Lesefenster, Vorher/Nachher-Schieber und dritter Lösungsweg. Etappe A: zwei Lösungen vergleichen, ein Bild verdecken, Lückentext mit manuellen Lücken, zuschneiden, dauerhaft schwärzen, Masken koppeln, aufdecken, Stift, bildfreie Schablone, Mathe- und Deutschszene, technischer Versuch zur getrennten Ausgabe. Oberfläche Deutsch und Englisch, hell und dunkel. Fotos und Texte werden nicht übertragen und nur gespeichert, wenn die Lehrkraft „Speichern“ wählt.
 
 Neu in 0.2.3: Bis zu zwölf Fotos oder PDF-Seiten in einer Stunde, blättern per Wischen, Pfeil oder „Nächstes Foto“. Abdeckungen und Aufdeckstand bleiben je Foto erhalten. Ein Foto, das die Lehrkraft noch nicht gesehen hat, erscheint zuerst als Vorschau. Kamera und Mehrfachauswahl haben getrennte Knöpfe, weil Cordova bei Mehrfachauswahl mit Kamera-Option nur die leere Kameradatei liefert.
 
@@ -25,7 +25,8 @@ Neu in 0.2.2: Der normale Start ist ein einzelnes Foto oder eine PDF-Seite. Nach
 | Logik und Farbkontraste (`npm test`) | 23 von 23 bestanden |
 | Bedienung in Chromium (`npm run test:browser`) | 22 von 22 bestanden. Tablet quer und hoch, Handy hoch und quer. Keine Netzzugriffe. |
 | PDF und Arbeitsblätter (`npm run test:pdf`) | 7 von 7 bestanden: mehrseitiges PDF, Fax-Scan, gesperrtes und kaputtes PDF, zwei Seiten als A und B |
-| Stunden und Beispiele (`npm run test:lessons`) | 8 von 8 bestanden: speichern, nach neuem Laden öffnen, überschreiben, löschen, Schreibfehler, Englisch, Biologie, Physik |
+| Einfache Ansicht und Einführung (`npm run test:simple`) | 9 von 9 bestanden, Tablet, Handy hoch und quer |
+| Stunden und Beispiele (`npm run test:lessons`) | 11 von 11 bestanden: verschlüsselt ablegen, alte Stunden umstellen, falscher Schlüssel, alles löschen, speichern, nach neuem Laden öffnen, überschreiben, löschen, Schreibfehler, Englisch, Biologie, Physik |
 | Neue Werkzeuge (`npm run test:new`, `test:laser`) | 10 von 10 und 2 von 2 bestanden |
 | Texterkennung | 50 von 50 Wörtern auf vier erzeugten Testseiten, auch schräg, unscharf und mit Schatten. Echte Fotos und Tempo auf dem Handy sind ungeprüft. |
 | Zufallsbedienung (`npm run test:random`) | über 30.000 Schritte in vier Bildschirmgrößen ohne Fehler. Farbe unter den Abdeckungen wurde nie sichtbar, eine absichtlich eingebaute Lücke wird erkannt. |
@@ -84,6 +85,7 @@ Die Anzeige gilt erst als getrennt, wenn die Lehrkraft eine Prüfzahl vom Klasse
 - **Schablone:** Enthält nur Flächen, Gruppen und Reihenfolge. Nach dem Einpassen muss jede Fläche geprüft werden.
 - **Tipp:** „Gleichzeitig“ öffnet die Gruppe, „Erst A, dann B“ nur die getippte Fläche.
 - **Neu verdecken** entfernt Stiftstriche und leert den Verlauf, damit „Zurück“ keine Lösung hervorholt.
+- **Einfache Ansicht:** Vorgabe beim ersten Start. Knöpfe mit der Klasse `extra` sind dann ausgeblendet, `onlysimple` gibt es nur dort. Umschalten in den Einstellungen oder mit „Alle Werkzeuge zeigen“.
 - **Zeitmessung:** Beim Beenden steht dort die Zeit vom ersten Foto bis „Zeigen“. Sie wird nicht gespeichert.
 - **Tasten:** Pfeile, Bild auf/ab und Leertaste für Schritte, P oder Punkt für Pause.
 
@@ -99,7 +101,9 @@ Aus Etappe B: Kauf und Rechtstexte. Aus Etappe C: Bildfolgen.
 
 - Bereinigen ist keine Anonymisierung. Handschrift und Inhalt können weiter erkennbar sein.
 - App-Umschalter, Kameraaufnahme ohne Galerieablage, Geräte-Backup und Verhalten nach einem App-Abbruch sind nur auf echten Geräten prüfbar.
-- Gespeicherte Stunden sind nicht verschlüsselt und können in Gerätesicherungen (iCloud, Google) landen. Auf Android ist ein Ausschluss eingestellt, aber ungeprüft. Für iOS fehlt er. Das System kann Daten der Web-Ansicht bei Speichermangel löschen, das ist auf Geräten zu prüfen.
+- Gespeicherte Stunden: AES-256-GCM über WebCrypto (`www/js/platform/tresor.js`). Den Schlüssel schützt in der App Android Keystore beziehungsweise der iOS-Schlüsselbund (Plugin-Methode `key`). Er bleibt auf dem Gerät, Stunden lassen sich also nicht umziehen. Geht er endgültig verloren, sind die Stunden unlesbar, die App sagt das und löscht nichts von selbst. Im Browser liegt der Schlüssel nicht auslesbar in derselben Datenbank, das schützt deutlich schwächer. Der Keystore-Teil ist kompiliert, aber auf keinem Gerät gelaufen.
+- Beim Umstellen von Stunden aus Versionen vor 0.3.0 können Reste der alten, lesbaren Fassung in den Datenbankdateien bleiben, bis das System sie aufräumt. Wer sicher gehen will, löscht die App vor dem Update.
+- Das System kann Daten der Web-Ansicht bei Speichermangel löschen, das ist auf Geräten zu prüfen.
 - Speichern oder Teilen der PDFs in der gebauten App ist nicht getestet.
 - Der Prototyp hat keine Rechtstexte und ist nicht für echte Schülerarbeiten gedacht.
 

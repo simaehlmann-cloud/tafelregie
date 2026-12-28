@@ -22,6 +22,10 @@
       const a = await call('key', [true]), b = await call('key', [false]);
       return a.startsWith('new:') && b === 'ok:' + a.slice(4) && atob(a.slice(4)).length === 32;
     });
+    await step('Stunde verschlüsseln', async () => {
+      const V = window.TR.vault, k = await V.key(null, false), box = await V.seal(k, { a: 'Test' }, 'x');
+      return (await V.unseal(k, box, 'x')).a === 'Test';
+    });
     await step('Datenbank', async () => Array.isArray(await window.TR.store.list()));
     await step('PDF teilen', () => navigator.canShare({ files: [new File(['%PDF-1.4'], 'Test.pdf', { type: 'application/pdf' })] }));
     await step('PDF öffnen', async () => {
