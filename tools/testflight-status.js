@@ -14,6 +14,10 @@ async function get(path) {
   if (!app) throw new Error(`Keine App mit der Kennung ${KENNUNG} gefunden.`);
   console.log(`App: ${app.attributes.name} (${app.attributes.bundleId})`);
   const builds = (await get(`builds?filter[app]=${app.id}&sort=-uploadedDate&limit=5&include=buildBetaDetail,preReleaseVersion`));
+  // Uploads stehen hier schon, bevor ein Build sichtbar ist, samt Beanstandungen.
+  const uploads = await get(`apps/${app.id}/buildUploads?limit=5`).catch(e => ({ data: [], fehler: e.message }));
+  if (uploads.fehler) console.log('Uploads nicht abrufbar: ' + uploads.fehler);
+  for (const { attributes: a } of uploads.data) console.log(`Upload ${a.cfBundleShortVersionString} (${a.cfBundleVersion}): ${JSON.stringify(a.state)}`);
   if (!builds.data.length) console.log('Noch kein Build sichtbar.');
   for (const b of builds.data) {
     const rel = n => { const d = b.relationships[n].data; return d && (builds.included || []).find(i => i.type === d.type && i.id === d.id); };
