@@ -1,0 +1,27 @@
+name: iOS erneut versuchen
+
+# GitHub bricht einen Lauf ab, wenn 15 Minuten lang kein Mac frei ist. Nur dann startet dieser Ablauf ihn neu,
+# höchstens bis zum zehnten Versuch. Echte Fehler und Abbrüche von Hand bleiben unberührt.
+on:
+  workflow_run:
+    workflows: [iOS]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  nochmal:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 10
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          LAUF: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+        run: |
+          JOB=$(gh api "$LAUF/jobs" --jq '.jobs[] | select(.name == "ios" and .conclusion == "cancelled" and (.runner_name // "") == "") | .id')
+          [ -n "$JOB" ] || { echo "Kein Lauf ohne Mac, nichts zu tun."; exit 0; }
+          gh api "repos/${{ github.repository }}/check-runs/$JOB/annotations" --jq '.[].message' | grep -q 'not acquired by Runner' || { echo "Von Hand abgebrochen, nichts zu tun."; exit 0; }
+          gh api -X POST "$LAUF/rerun-failed-jobs" > /dev/null
+          echo "Neu gestartet."
