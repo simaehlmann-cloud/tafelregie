@@ -11,12 +11,17 @@ on:
         type: choice
         options: [probe, testflight]
         default: probe
+      xcode:
+        description: Xcode-Version. 26 nur, wenn für 27 kein Mac frei wird.
+        type: choice
+        options: ['27', '26']
+        default: '27'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ios-${{ inputs.ziel }}
+  group: ios-${{ inputs.ziel }}-${{ inputs.xcode }}
   cancel-in-progress: ${{ inputs.ziel == 'probe' }}
 
 jobs:
@@ -36,7 +41,9 @@ jobs:
   ios:
     needs: pruefungen
     # Feste Xcode-Hauptversion. Apple verlangt ab April 2027 mindestens das iOS-27-SDK.
-    runs-on: xcode-27
+    # Für xcode-27 fehlen bei GitHub zeitweise Macs, der Lauf bricht dann nach 15 Minuten ab.
+    # Mit 26 fehlt die Anmeldung der Zweitanzeige nach neuem iOS-27-Verfahren.
+    runs-on: ${{ inputs.xcode == '26' && 'macos-26' || 'xcode-27' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -46,8 +53,10 @@ jobs:
 
       # Nur fertige Fassungen, keine Beta: Beta-Builds nimmt der Store nicht an.
       - name: Xcode auswählen
+        env:
+          HAUPT: ${{ inputs.xcode }}
         run: |
-          APP=$(ls -d /Applications/Xcode_27.*.app | grep -E '/Xcode_27\.[0-9.]+\.app$' | sort -V | tail -1)
+          APP=$(ls -d /Applications/Xcode_$HAUPT.*.app | grep -E "/Xcode_$HAUPT\.[0-9.]+\.app$" | sort -V | tail -1)
           sudo xcode-select -switch "$APP"
           xcodebuild -version
 
