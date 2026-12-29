@@ -1,7 +1,7 @@
 /* Arbeitsblatt und Lösung als neue, flache Seitenbilder (A4, 200 dpi). Verdeckte Stellen werden vor dem Speichern weiß übermalt. */
 (function () {
   'use strict';
-  const { cloze: Z, image: I } = window.TR, LONG = 2339, SHORT = 1654, M = 120, INK = '#111', FONT = 'Andika, "Trebuchet MS", sans-serif';
+  const { cloze: Z, image: I, lesson: L } = window.TR, LONG = 2339, SHORT = 1654, M = 120, INK = '#111', FONT = 'Andika, "Trebuchet MS", sans-serif';
   const font = (x, size, bold) => { x.font = `${bold ? 700 : 400} ${size}px ${FONT}`; };
   function lines(x, text, max) {
     const out = []; let l = '';
@@ -28,7 +28,15 @@
       if (names.length > 1 || title) { font(x, 36, true); x.fillText(names.length > 1 ? (title ? `${name} · ${title}` : name) : title, left, top + 34); top += 60; }
       const k = Math.min(w / image.width, (p.bottom - top) / image.height), iw = image.width * k, ih = image.height * k;
       x.imageSmoothingQuality = 'high'; x.drawImage(image, left, top, iw, ih);
+      for (const k of o.marks || []) if (k.slot === name) window.TR.render.mark(x, k, left, top, iw, ih, 6);
       for (const m of o.masks) if (m.slot === name) {
+        if (m.shape) {
+          const box = [left, top, iw, ih], at = L.anchor(m); window.TR.render.trace(x, m, box, 1.5); x.lineJoin = 'round';
+          if (!o.solution) { x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = 5; x.fill(); x.stroke(); }
+          x.strokeStyle = x.fillStyle = INK; x.lineWidth = 3; x.stroke(); font(x, 28, true); const t = String(m.step), tw = x.measureText(t).width, r = left + (m.rect[0] + m.rect[2]) * iw;
+          if (o.solution) x.fillText(t, r + 28 < left + iw ? r + 8 : left + m.rect[0] * iw - tw - 8, top + m.rect[1] * ih + 28); else x.fillText(t, left + at.x * iw - tw / 2, top + at.y * ih + 10);
+          continue;
+        }
         const a = Math.floor(left + m.rect[0] * iw) - 1, b = Math.floor(top + m.rect[1] * ih) - 1, r = Math.ceil(left + (m.rect[0] + m.rect[2]) * iw) + 1, d = Math.ceil(top + (m.rect[1] + m.rect[3]) * ih) + 1;
         if (!o.solution) { x.fillStyle = '#fff'; x.fillRect(a, b, r - a, d - b); }
         x.strokeStyle = INK; x.lineWidth = 3; x.strokeRect(a + 1.5, b + 1.5, r - a - 3, d - b - 3); x.fillStyle = INK;

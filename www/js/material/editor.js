@@ -32,8 +32,8 @@
       const live = drag && drag.rect;
       if (s.tool === 'mask') {
         x.strokeStyle = C.brand; x.lineWidth = 1; x.setLineDash([3, 3]); for (const k of s.words || []) x.strokeRect(...px(k.rect)); x.setLineDash([]);
-        for (const m of s.masks) mask(x, drag && drag.id === m.id ? live : m.rect, m.step, m.id === s.sel);
-        if (live && !drag.id) mask(x, live, '', true);
+        for (const m of s.masks) mask(x, drag && drag.id === m.id && live ? { ...m, rect: live } : m, m.step, m.id === s.sel);
+        if (live && !drag.id) mask(x, { rect: live, ...drag.form }, '', true);
         return;
       }
       x.fillStyle = '#000';
@@ -58,12 +58,13 @@
     function dot(x, a, b) {
       x.beginPath(); x.arc(a, b, 9, 0, 7); x.fillStyle = C.brand; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
     }
-    function mask(x, r, n, on) {
-      const [a, b, w, h] = px(r);
-      x.globalAlpha = 0.72; x.fillStyle = C.mask; x.fillRect(a, b, w, h); x.globalAlpha = 1;
-      x.strokeStyle = on ? C.brand : C.edge; x.lineWidth = on ? 3 : 1.5; x.strokeRect(a, b, w, h);
+    function mask(x, m, n, on) {
+      const r = m.rect, k = L.anchor(m), h = k.h * box[3];
+      window.TR.render.trace(x, m, box, 0);
+      x.globalAlpha = 0.72; x.fillStyle = C.mask; x.fill(); x.globalAlpha = 1;
+      x.strokeStyle = on ? C.brand : C.edge; x.lineWidth = on ? 3 : 1.5; x.stroke();
       x.fillStyle = C.text; x.font = `700 ${Math.max(13, Math.min(26, h * 0.7))}px Andika, sans-serif`;
-      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, a + w / 2, b + h / 2 + 1);
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, box[0] + k.x * box[2], box[1] + k.y * box[3] + 1);
       if (on && n) corners(r).forEach(c => dot(x, ...c));
     }
     const at = e => { const r = css(); return [(e.clientX - r.left - box[0]) / box[2], (e.clientY - r.top - box[1]) / box[3], e.clientX - r.left, e.clientY - r.top]; };
@@ -94,7 +95,7 @@
         if (c >= 0) [drag.u, drag.v] = opposite(s.crop, c);
       } else if (s.tool === 'mask') {
         const sel = s.masks.find(m => m.id === s.sel), c = sel ? hitCorner(sel.rect, e) : -1;
-        const hit = [...s.masks].reverse().find(m => L.contains(m.rect, u, v, 0));
+        const hit = [...s.masks].reverse().find(m => L.covers(m, u, v));
         if (c >= 0) { drag.id = sel.id; [drag.u, drag.v] = opposite(sel.rect, c); }
         else if (hit) { drag.id = hit.id; drag.from = hit.rect; }
       }
@@ -115,7 +116,11 @@
       drag.moved = true;
       const [u, v] = at(e);
       if (drag.warp !== undefined) { const w = drag.warp; if (w) { drag.quad = w.q.map((p, k) => k === w.i ? [L.clamp(u + w.du, 0, 1), L.clamp(v + w.dv, 0, 1)] : p); draw(); } return; }
-      drag.rect = drag.from ? L.moveRect(drag.from, u - drag.u, v - drag.v) : L.rectFromPoints(drag.u, drag.v, u, v);
+      const s = api.get();
+      if (s.tool === 'mask' && !drag.id) {
+        (drag.path = drag.path || [[drag.u, drag.v]]).push([u, v]);
+        const { rect, ...form } = L.drawn(s.shape, drag.path, s.image.width / s.image.height); drag.rect = rect; drag.form = form;
+      } else drag.rect = drag.from ? L.moveRect(drag.from, u - drag.u, v - drag.v) : L.rectFromPoints(drag.u, drag.v, u, v);
       draw();
     });
     function finish(e, ok) {
@@ -129,7 +134,7 @@
       if (ok && d.rect) {
         const min = s.tool === 'crop' ? 0.08 : 0.015;
         if (d.rect[2] < min || d.rect[3] < min) api.tooSmall();
-        else api.commit(slot, d.id ? 'move' : s.tool, d.rect, d.id);
+        else api.commit(slot, d.id ? 'move' : s.tool, d.rect, d.id, d.form);
       }
       draw();
     }

@@ -3,6 +3,13 @@
   'use strict';
   const P = {
     cover: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="6.5" y="9" width="11" height="6" fill="currentColor" stroke="none"/>',
+    rect: '<rect x="3.500" y="6" width="17" height="12"/>',
+    round: '<circle cx="12" cy="12" r="8"/>',
+    free: '<path d="M5 8c2-5 7-2 9-3s6 2 5 6 2 5-1 8-6-1-9 1-6-2-5-5-1-4 1-7z"/>',
+    marker: '<path d="M3 21h18" stroke-width="3.500"/><path d="M8 13l7.500-9.500 4 3.200L12 16l-4.500 1z"/>',
+    area: '<rect x="3" y="7" width="18" height="10" rx="1" fill="currentColor" fill-opacity=".35" stroke-dasharray="3 2.500"/>',
+    ring: '<ellipse cx="12" cy="12" rx="9" ry="6"/><path d="M9 12h6"/>',
+    arrow: '<path d="M4 19L19 5M10 5h9v9"/>',
     pen: '<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z"/><path d="M14.5 6.5l3 3"/>',
     laser: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
     aids: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 8v5M8 10.5h5"/>',

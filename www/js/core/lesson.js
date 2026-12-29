@@ -56,6 +56,89 @@
   }
   const insetQuad = ([x, y, w, h]) => { const d = 0.08; return [[x + w * d, y + h * d], [x + w * (1 - d), y + h * d], [x + w * d, y + h * (1 - d)], [x + w * (1 - d), y + h * (1 - d)]]; };
 
+  // ---------- Formen ----------
+  /* Eine Abdeckung ist ein Rechteck, solange shape fehlt. shape 'round': Ellipse, die rect ausfüllt.
+     shape 'free': Vieleck, pts liegen relativ zu rect. So bleiben Verschieben und Größe ändern für alle Formen gleich. */
+  const SHAPES = ['rect', 'round', 'free'], ROUND = 48;
+  function outline(m) {
+    const [x, y, w, h] = m.rect;
+    if (m.shape === 'free') return m.pts.map(([a, b]) => [x + a * w, y + b * h]);
+    if (m.shape !== 'round') return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    // Knapp außen herum, damit das Vieleck die Ellipse ganz überdeckt
+    const k = 0.5 / Math.cos(Math.PI / ROUND);
+    return Array.from({ length: ROUND }, (_, i) => { const a = 2 * Math.PI * i / ROUND; return [x + w * (0.5 + k * Math.cos(a)), y + h * (0.5 + k * Math.sin(a))]; });
+  }
+  const area = p => Math.abs(p.reduce((s, [a, b], i) => { const [c, d] = p[(i + 1) % p.length]; return s + a * d - c * b; }, 0)) / 2;
+  // Vieleck am Bildrand abschneiden, Seite für Seite. Bloßes Begrenzen der Punkte würde Ecken freilegen.
+  function clip(pts) {
+    for (const [i, side, edge] of [[0, 1, 0], [0, -1, 1], [1, 1, 0], [1, -1, 1]]) {
+      const inside = p => (p[i] - edge) * side >= 0, out = [];
+      pts.forEach((p, k) => {
+        const q = pts[(k + 1) % pts.length], cut = () => { const t = (edge - p[i]) / (q[i] - p[i]), r = [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]; r[i] = edge; return r; };
+        if (inside(p)) { out.push(p); if (!inside(q)) out.push(cut()); } else if (inside(q)) out.push(cut());
+      });
+      pts = out;
+    }
+    return pts;
+  }
+  // Punkte im Bild → Abdeckung. null = zu klein.
+  function freeform(points) {
+    if (!points.every(p => p.every(Number.isFinite))) return null;
+    const p = clip(points); if (p.length < 3) return null;
+    const xs = p.map(k => k[0]), ys = p.map(k => k[1]), rect = rectFromPoints(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+    if (!bigEnough(rect) || area(p) < MIN * MIN) return null;
+    return { rect, shape: 'free', pts: p.map(([a, b]) => [clamp((a - rect[0]) / rect[2], 0, 1), clamp((b - rect[1]) / rect[3], 0, 1)]) };
+  }
+  // Dicht liegende Punkte weglassen, höchstens 300. Sonst wird langes Umfahren beim Zeichnen zäh.
+  function thin(pts) {
+    let out = pts;
+    for (let d = 0.004; d === 0.004 || out.length > 300; d *= 1.5) out = out.reduce((l, p) => { const q = l[l.length - 1]; if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) >= d) l.push(p); return l; }, []);
+    return out;
+  }
+  // Was beim Ziehen entsteht. ratio: Breite durch Höhe des Bildes. Fast runde Ellipsen werden ein Kreis.
+  function drawn(shape, pts, ratio) {
+    const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1], rect = rectFromPoints(ax, ay, bx, by);
+    if (shape === 'free') return freeform(thin(pts).map(([a, b]) => [clamp(a, 0, 1), clamp(b, 0, 1)])) || { rect: [0, 0, 0, 0] };
+    if (shape !== 'round') return { rect };
+    const w = rect[2] * ratio, h = rect[3], d = (w + h) / 2, cx = ax + Math.sign(bx - ax) * d / ratio, cy = ay + Math.sign(by - ay) * d;
+    const near = h > 0 && w / h > 0.78 && w / h < 1.28 && cx >= 0 && cx <= 1 && cy >= 0 && cy <= 1;
+    return { rect: near ? rectFromPoints(ax, ay, cx, cy) : rect, shape };
+  }
+  function covers(m, x, y) {
+    if (!contains(m.rect, x, y, 0)) return false;
+    if (!m.shape || m.shape === 'rect') return true;
+    if (m.shape === 'round') return ((x - m.rect[0]) / m.rect[2] - 0.5) ** 2 + ((y - m.rect[1]) / m.rect[3] - 0.5) ** 2 <= 0.25;
+    let n = 0; const p = outline(m); // Umlaufzahl, passend zum Füllen der Fläche
+    p.forEach(([a, b], i) => { const [c, d] = p[(i + 1) % p.length], s = (c - a) * (y - b) - (x - a) * (d - b); if (b <= y && d > y && s > 0) n++; else if (b > y && d <= y && s < 0) n--; });
+    return n !== 0;
+  }
+  // Platz für die Schrittnummer: bei freien Formen der Punkt mit dem größten Abstand zum Rand
+  const anchors = new WeakMap();
+  function anchor(m) { let a = anchors.get(m); if (!a) anchors.set(m, a = findAnchor(m)); return a; }
+  function findAnchor(m) {
+    const [x, y, w, h] = m.rect, mid = { x: x + w / 2, y: y + h / 2, w, h };
+    if (m.shape !== 'free') return mid;
+    const N = 16, p = outline(m); let best = null;
+    const gap = (u, v) => p.reduce((d, [a, b], i) => { const [c, e] = p[(i + 1) % p.length], q = c - a, r = e - b, t = clamp(((u - a) * q + (v - b) * r) / (q * q + r * r || 1), 0, 1); return Math.min(d, Math.hypot(a + t * q - u, b + t * r - v)); }, 1);
+    for (let i = 0; i < N; i++) for (let k = 0; k < N; k++) {
+      const u = x + (i + 0.5) / N * w, v = y + (k + 0.5) / N * h; if (!covers(m, u, v)) continue;
+      const d = gap(u, v); if (!best || d > best.w / 2) best = { x: u, y: v, w: 2 * d, h: 2 * d };
+    }
+    return best || mid;
+  }
+  const shapeOnly = m => m.shape === 'free' ? { shape: 'free', pts: m.pts.map(p => [...p]) } : m.shape === 'round' ? { shape: 'round' } : {};
+  const goodShape = m => m.shape === undefined || m.shape === 'round' || (m.shape === 'free' && Array.isArray(m.pts) && m.pts.length > 2 && m.pts.length <= 1200 && m.pts.every(p => Array.isArray(p) && p.length === 2 && p.every(v => Number.isFinite(v) && v >= 0 && v <= 1)));
+  // Nicht rechteckige Abdeckung mit einer Punktabbildung übertragen. null = liegt außerhalb.
+  const remap = (m, f) => { const k = freeform(outline(m).map(p => f(...p))); return k && { ...m, ...k }; };
+
+  // ---------- Markierungen ----------
+  /* { slot, kind, color, pts, w, keep }. keep: schon in der Vorschau gezeichnet, bleibt bei „Neu verdecken“ und wird mitgespeichert.
+     w: Breite des Textmarkers, Anteil der Bildhöhe */
+  const MARKS = ['pen', 'marker', 'area', 'ring', 'arrow'], INKS = ['red', 'blue', 'green', 'yellow', 'violet'], twoPoint = kind => ['area', 'ring', 'arrow'].includes(kind);
+  const mapMarks = (list, slot, f, grow) => list.map(k => k.slot === slot ? { ...k, pts: k.pts.map(p => f(...p)), w: k.w * grow } : k)
+    .filter(k => k.slot !== slot || (k.pts.flat().every(Number.isFinite) && [0, 1].every(i => Math.max(...k.pts.map(p => p[i])) >= 0 && Math.min(...k.pts.map(p => p[i])) <= 1)));
+  const goodMark = k => k && ['A', 'B', 'C'].includes(k.slot) && MARKS.includes(k.kind) && INKS.includes(k.color) && Number.isFinite(k.w) && k.w >= 0 && Array.isArray(k.pts) && k.pts.length > 0 && k.pts.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) && (!twoPoint(k.kind) || k.pts.length === 2);
+
   // ---------- Masken und Schritte ----------
   const stepNumbers = masks => [...new Set(masks.map(m => m.step))].sort((a, b) => a - b);
   // Schritte lückenlos als 1..n nummerieren
@@ -71,10 +154,10 @@
     return nums.length + 1;
   }
   let counter = 0;
-  function addMask(masks, slot, rect) {
+  function addMask(masks, slot, rect, form) {
     if (!bigEnough(rect)) return { masks, id: null };
     const id = 'm' + (++counter);
-    return { masks: [...masks, { id, slot, rect, step: suggestStep(masks, slot) }], id };
+    return { masks: [...masks, { id, slot, rect, ...shapeOnly(form || {}), step: suggestStep(masks, slot) }], id };
   }
   const removeMask = (masks, id) => compact(masks.filter(m => m.id !== id));
   const setRect = (masks, id, rect) => masks.map(m => m.id === id ? { ...m, rect } : m);
@@ -87,12 +170,13 @@
     if (to < 1 || to > n) return masks;
     return masks.map(m => m.step === step ? { ...m, step: to } : m.step === to ? { ...m, step } : m);
   }
-  const rotateMasks = (masks, slot) => masks.map(m => m.slot === slot ? { ...m, rect: rotateRect(m.rect) } : m);
+  const rotateMasks = (masks, slot) => masks.map(m => m.slot === slot ? { ...m, rect: rotateRect(m.rect), ...(m.pts ? { pts: m.pts.map(([a, b]) => [1 - b, a]) } : {}) } : m);
   function cropMasks(masks, slot, crop) {
-    return compact(masks.map(m => m.slot === slot ? { ...m, rect: cropRect(m.rect, crop) } : m).filter(m => m.rect));
+    const inside = r => r[0] >= crop[0] && r[1] >= crop[1] && r[0] + r[2] <= crop[0] + crop[2] && r[1] + r[3] <= crop[1] + crop[3];
+    return compact(masks.map(m => m.slot !== slot ? m : !m.shape || inside(m.rect) ? { ...m, rect: cropRect(m.rect, crop) } : remap(m, (a, b) => [(a - crop[0]) / crop[2], (b - crop[1]) / crop[3]])).filter(m => m && m.rect));
   }
 
-  const warpMasks = (masks, slot, quad) => compact(masks.map(m => m.slot === slot ? { ...m, rect: warpRect(m.rect, quad) } : m).filter(m => m.rect));
+  const warpMasks = (masks, slot, quad) => compact(masks.map(m => m.slot !== slot ? m : m.shape ? remap(m, quadMap(quad).from) : { ...m, rect: warpRect(m.rect, quad) }).filter(m => m && m.rect));
 
   // ---------- Aufdecken ----------
   // open: offene Masken-IDs. last: zuletzt geöffnete. past: frühere Zustände für „Zurück“.
@@ -163,7 +247,7 @@
   }
   const panView = (v, dx, dy, p) => clampView({ scale: v.scale, cx: v.cx - dx / p.image[2], cy: v.cy - dy / p.image[3] });
 
-  const api = { clamp, rectFromPoints, bigEnough, moveRect, rotateRect, cropRect, contains, stepNumbers, compact, suggestStep,
+  const api = { SHAPES, MARKS, INKS, outline, clip, freeform, drawn, covers, anchor, shapeOnly, goodShape, twoPoint, mapMarks, goodMark, clamp, rectFromPoints, bigEnough, moveRect, rotateRect, cropRect, contains, stepNumbers, compact, suggestStep,
     addMask, removeMask, setRect, setStep, moveStep, rotateMasks, cropMasks, quadMap, goodQuad, warpRect, warpMasks, insetQuad, closed, isOpen, nextIds, next, back, tap,
     toggleStep, coverAll, revealAll, progress, clampView, along, zoomView, panView, tight };
   root.TR = root.TR || {};

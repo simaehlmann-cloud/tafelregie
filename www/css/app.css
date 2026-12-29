@@ -123,3 +123,9 @@ body[data-phase=live] #status::before{background:#ff5a4d;border-color:#fff}body[
 .intro .wide{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 16px;margin-bottom:14px}
 #coach{flex:none;display:flex;gap:12px;align-items:center;padding:8px 12px;background:var(--mask);color:var(--text);border-top:1.5px solid var(--edge)}#coach p{flex:1;margin:0;font-size:17px;line-height:1.3}
 .point{outline:4px solid var(--edge);outline-offset:1px}
+/* Formen und Markierer */
+.toolbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 12px;border-top:1.5px solid var(--line);flex:none}
+.toolbar .seg button,#shapes button{display:flex;align-items:center;gap:6px;font-size:14px;padding:4px 10px}.toolbar .seg button:not(:first-child),#shapes button:not(:first-child){margin-left:-1.5px}.toolbar svg,#shapes svg{width:20px;height:20px;flex:none}
+#inks{display:flex;gap:6px}#inks button{width:44px;padding:0;border-radius:50%;background:var(--ink);border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line)}#inks [aria-pressed=true]{box-shadow:0 0 0 3px var(--accent)}
+@media(max-width:920px){#inkkinds span{display:none}#inkkinds button{min-width:46px;justify-content:center}}
+@media(max-width:600px){.toolbar{padding:6px 8px;gap:6px 8px}#inkkinds,#shapebar .seg{flex:1 0 100%}#inkkinds button,#shapebar .seg button{flex:1;justify-content:center}#inks{flex:1;justify-content:space-between}#inkclear{font-size:14px;padding-inline:8px}#shapes span{display:none}}

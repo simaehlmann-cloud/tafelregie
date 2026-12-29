@@ -1,17 +1,19 @@
 # Zeigewerk (früher TafelRegie)
 
-Intern heißen Plugin, Datenbank und Android-Kennung weiter „tafelregie“. So bleiben gespeicherte Stunden und Updates der Android-Testversion erhalten.
+Intern heißen Plugin, Datenbank und Schlüsselbund-Eintrag weiter „tafelregie“, damit gespeicherte Stunden Updates überstehen. Die Android-Kennung ist seit 1.0.0 `de.wisdompeak.zeigewerk`. Die früheren Android-Fassungen (`de.wisdompeak.tafelregie.prototyp`) sind eine andere App und werden nicht aktualisiert.
 
-Stand: 28. Dezember 2026, Version 0.3.0. Umfang von Etappe A, dazu aus Etappe B der PDF-Import, Arbeitsblatt und Lösung als PDF, die Wortbank, gespeicherte Stunden, Texterkennung und alle fünf Fachbeispiele. Außerdem: gerade ziehen, Kontrast, Laserpunkt, Fokuslicht, Lupe, Lesefenster, Vorher/Nachher-Schieber und dritter Lösungsweg. Etappe A: zwei Lösungen vergleichen, ein Bild verdecken, Lückentext mit manuellen Lücken, zuschneiden, dauerhaft schwärzen, Masken koppeln, aufdecken, Stift, bildfreie Schablone, Mathe- und Deutschszene, technischer Versuch zur getrennten Ausgabe. Oberfläche Deutsch und Englisch, hell und dunkel. Fotos und Texte werden nicht übertragen und nur gespeichert, wenn die Lehrkraft „Speichern“ wählt.
+Stand: 29. Dezember 2026, Version 1.0.0. Umfang von Etappe A, dazu aus Etappe B der PDF-Import, Arbeitsblatt und Lösung als PDF, die Wortbank, gespeicherte Stunden, Texterkennung und alle fünf Fachbeispiele. Außerdem: gerade ziehen, Kontrast, Laserpunkt, Fokuslicht, Lupe, Lesefenster, Vorher/Nachher-Schieber und dritter Lösungsweg. Etappe A: zwei Lösungen vergleichen, ein Bild verdecken, Lückentext mit manuellen Lücken, zuschneiden, dauerhaft schwärzen, Masken koppeln, aufdecken, Stift, bildfreie Schablone, Mathe- und Deutschszene, technischer Versuch zur getrennten Ausgabe. Oberfläche Deutsch und Englisch, hell und dunkel. Fotos und Texte werden nicht übertragen und nur gespeichert, wenn die Lehrkraft „Speichern“ wählt.
+
+Neu in 1.0.0: Abdeckungen als Rechteck, Kreis oder Freihandform. „Markieren“ mit Textmarker, Farbfläche, Einkreisen, Pfeil und Stift in fünf Farben. In der Vorschau Gezeichnetes liegt unter den Abdeckungen und wird mitgespeichert, im Unterricht Gezeichnetes bleibt flüchtig.
 
 Neu in 0.2.3: Bis zu zwölf Fotos oder PDF-Seiten in einer Stunde, blättern per Wischen, Pfeil oder „Nächstes Foto“. Abdeckungen und Aufdeckstand bleiben je Foto erhalten. Ein Foto, das die Lehrkraft noch nicht gesehen hat, erscheint zuerst als Vorschau. Kamera und Mehrfachauswahl haben getrennte Knöpfe, weil Cordova bei Mehrfachauswahl mit Kamera-Option nur die leere Kameradatei liefert.
 
-Neu in 0.2.2: Der normale Start ist ein einzelnes Foto oder eine PDF-Seite. Nach der Auswahl erscheint sofort die Vorschau, „Zeigen“ gibt sie frei. „Abdecken“ zieht Abdeckungen direkt in der Stunde auf, „Anderes Foto“ wechselt das Bild. Knopfleisten mit Symbolen (`js/core/symbole.js`), Seltenes unter „Mehr“. Einstellungen, Hilfe, Datenschutz, Impressum und Lizenzen sind eingebaut (`js/core/rechtliches.js`, `tools/lizenzen.js`). Die Rechtstexte sind ein Entwurf. Prüfung dazu: `npm run test:start`.
+Neu in 0.2.2: Der normale Start ist ein einzelnes Foto oder eine PDF-Seite. Nach der Auswahl erscheint sofort die Vorschau, „Zeigen“ gibt sie frei. „Abdecken“ zieht Abdeckungen direkt in der Stunde auf, „Anderes Foto“ wechselt das Bild. Knopfleisten mit Symbolen (`js/core/symbole.js`), Seltenes unter „Mehr“. Einstellungen, Hilfe, Datenschutz, Impressum und Lizenzen sind eingebaut (`js/core/rechtliches.js`, `tools/lizenzen.js`). Prüfung dazu: `npm run test:start`.
 
 ## Starten
 
 - **Computer:** `www/index.html` im Browser öffnen. Kein Server nötig.
-- **App für Testgeräte** (Mac mit Xcode bzw. Android Studio):
+- **App** (Mac mit Xcode bzw. Android Studio):
 
       npm install
       npx cordova platform add android@15
@@ -24,9 +26,10 @@ Neu in 0.2.2: Der normale Start ist ein einzelnes Foto oder eine PDF-Seite. Nach
 
 | Was | Ergebnis |
 |---|---|
-| Logik und Farbkontraste (`npm test`) | 23 von 23 bestanden |
+| Logik und Farbkontraste (`npm test`) | 40 von 40 bestanden |
 | Bedienung in Chromium (`npm run test:browser`) | 22 von 22 bestanden. Tablet quer und hoch, Handy hoch und quer. Keine Netzzugriffe. |
 | PDF und Arbeitsblätter (`npm run test:pdf`) | 7 von 7 bestanden: mehrseitiges PDF, Fax-Scan, gesperrtes und kaputtes PDF, zwei Seiten als A und B |
+| Formen und Markierer (`npm run test:shapes`) | 9 von 9 bestanden, Tablet, Handy hoch und quer |
 | Einfache Ansicht und Einführung (`npm run test:simple`) | 9 von 9 bestanden, Tablet, Handy hoch und quer |
 | Stunden und Beispiele (`npm run test:lessons`) | 11 von 11 bestanden: verschlüsselt ablegen, alte Stunden umstellen, falscher Schlüssel, alles löschen, speichern, nach neuem Laden öffnen, überschreiben, löschen, Schreibfehler, Englisch, Biologie, Physik |
 | Neue Werkzeuge (`npm run test:new`, `test:laser`) | 10 von 10 und 2 von 2 bestanden |
@@ -38,9 +41,9 @@ Neu in 0.2.2: Der normale Start ist ein einzelnes Foto oder eine PDF-Seite. Nach
 | Cordova-Projekt | iOS- und Android-Projekt lassen sich samt Plugin anlegen |
 | Android-App | mit cordova-android 15.1 gebaut und signiert (minSdk 24, targetSdk 36). Installation in der Android-14-Simulation klappt. Die Oberfläche ließ sich dort nicht prüfen: Die Web-Ansicht der Simulation stürzt ohne Hardwarebeschleunigung auch bei einer leeren Testseite eines anderen Programms ab. |
 | Android-Hülle nachgebildet (`npm run test:android`) | Kamera-Anbindung, Zurück-Taste, PDF-Übergabe und Stunde speichern bestanden, Cordova und Plugin dabei simuliert |
-| iOS-Plugin | **nicht kompiliert**, hier gibt es kein Xcode |
+| iOS | baut auf GitHub, Simulatorprobe siehe [docs/testflight.md](docs/testflight.md) |
 
-## Android-Testversion bauen
+## Android bauen
 
 Braucht Android SDK 36 und JDK 17 oder neuer. `cordova platform add android@15`, Plugin hinzufügen, dann `cordova build android --release --buildConfig build.json`. Der Testschlüssel liegt außerhalb dieses Ordners in `tafelregie-testschluessel`. Er ist nicht für den Store gedacht. Neue Testversionen müssen denselben Schlüssel und eine höhere Versionsnummer in `config.xml` haben.
 
@@ -83,10 +86,11 @@ Die Anzeige gilt erst als getrennt, wenn die Lehrkraft eine Prüfzahl vom Klasse
 - **Dritter Weg:** C bleibt im Unterricht unsichtbar, bis „C zeigen“ getippt wird. Vorher zählen auch seine Schritte nicht mit.
 - **Texterkennung:** Tesseract läuft auf dem Gerät und sieht nur die bereinigte Kopie. Ein Tipp auf ein erkanntes Wort verdeckt es. Handschrift und Formeln werden von Hand verdeckt.
 - **Wortbank:** alphabetisch, nur auf Wunsch.
-- **Gespeicherte Stunde:** Liegt in der lokalen Datenbank der App (IndexedDB) und enthält die bereinigten Bilder, Masken, Text, Arbeitsauftrag und den eingegebenen Namen. Nicht enthalten sind Originalfotos, PDFs, Dateinamen, Stiftstriche und Aufdeckzustand. Sie öffnet immer verdeckt in der Vorschau. Schlägt das Schreiben fehl, bleibt die vorige Fassung. Bei Beispielen mit Runden wird die sichtbare Runde gespeichert.
-- **Schablone:** Enthält nur Flächen, Gruppen und Reihenfolge. Nach dem Einpassen muss jede Fläche geprüft werden.
+- **Gespeicherte Stunde:** Liegt in der lokalen Datenbank der App (IndexedDB) und enthält die bereinigten Bilder, Masken, Text, Arbeitsauftrag und den eingegebenen Namen. Dazu gehören Markierungen aus der Vorschau. Nicht enthalten sind Originalfotos, PDFs, Dateinamen, im Unterricht Gezeichnetes und Aufdeckzustand. Sie öffnet immer verdeckt in der Vorschau. Schlägt das Schreiben fehl, bleibt die vorige Fassung. Bei Beispielen mit Runden wird die sichtbare Runde gespeichert.
+- **Formen:** Nahezu runde Ellipsen rasten beim Ziehen zum Kreis ein. Wird eine runde Abdeckung angeschnitten oder geradegezogen, wird daraus ein Vieleck, das mindestens dieselbe Fläche deckt.
+- **Schablone:** Enthält nur Flächen, Formen, Gruppen und Reihenfolge. Nach dem Einpassen muss jede Fläche geprüft werden.
 - **Tipp:** „Gleichzeitig“ öffnet die Gruppe, „Erst A, dann B“ nur die getippte Fläche.
-- **Neu verdecken** entfernt Stiftstriche und leert den Verlauf, damit „Zurück“ keine Lösung hervorholt.
+- **Neu verdecken** entfernt im Unterricht Gezeichnetes und leert den Verlauf, damit „Zurück“ keine Lösung hervorholt.
 - **Einfache Ansicht:** Vorgabe beim ersten Start. Knöpfe mit der Klasse `extra` sind dann ausgeblendet, `onlysimple` gibt es nur dort. Umschalten in den Einstellungen oder mit „Alle Werkzeuge zeigen“.
 - **Zeitmessung:** Beim Beenden steht dort die Zeit vom ersten Foto bis „Zeigen“. Sie wird nicht gespeichert.
 - **Tasten:** Pfeile, Bild auf/ab und Leertaste für Schritte, P oder Punkt für Pause.
@@ -97,7 +101,7 @@ Entwurf „Tafel“: Tafelgrün mit apricotfarbenen Klebestreifen. Alle Farben s
 
 ## Noch nicht enthalten
 
-Aus Etappe B: Kauf und Rechtstexte. Aus Etappe C: Bildfolgen.
+Aus Etappe B: Kauf. Die Rechtstexte sind eingebaut, aber nicht juristisch geprüft. Aus Etappe C: Bildfolgen.
 
 ## Offene Risiken
 
@@ -107,7 +111,6 @@ Aus Etappe B: Kauf und Rechtstexte. Aus Etappe C: Bildfolgen.
 - Beim Umstellen von Stunden aus Versionen vor 0.3.0 können Reste der alten, lesbaren Fassung in den Datenbankdateien bleiben, bis das System sie aufräumt. Wer sicher gehen will, löscht die App vor dem Update.
 - Das System kann Daten der Web-Ansicht bei Speichermangel löschen, das ist auf Geräten zu prüfen.
 - Speichern oder Teilen der PDFs in der gebauten App ist nicht getestet.
-- Der Prototyp hat keine Rechtstexte und ist nicht für echte Schülerarbeiten gedacht.
 
 ## Aufbau
 

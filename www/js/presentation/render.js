@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const L = window.TR.lesson;
-  const C = window.TR.theme.now, FONT = 'Andika, "Trebuchet MS", sans-serif';
+  const C = window.TR.theme.now, INK = window.TR.theme.INK, FONT = 'Andika, "Trebuchet MS", sans-serif';
 
   function wrap(x, text, max) {
     const lines = []; let line = '';
@@ -57,17 +57,21 @@
       x.beginPath(); x.rect(Math.floor(cx), Math.floor(cy), Math.ceil(cw), Math.ceil(ch)); x.clip();
       x.imageSmoothingQuality = 'high';
       x.drawImage(slots[name].image, ix, iy, iw, ih);
+      // Vorbereitete Markierungen liegen unter den Abdeckungen und erscheinen mit dem Aufdecken
+      const marks = (scene.strokes || []).filter(p => p.slot === name), thin = Math.max(2, u * 0.007);
+      for (const p of marks) if (p.keep) mark(x, p, ix, iy, iw, ih, thin);
       for (const m of masks) {
         if (m.slot !== name) continue;
         const a = Math.floor(ix + m.rect[0] * iw) - 1, b = Math.floor(iy + m.rect[1] * ih) - 1;
         const c = Math.ceil(ix + (m.rect[0] + m.rect[2]) * iw) + 1, d = Math.ceil(iy + (m.rect[1] + m.rect[3]) * ih) + 1;
-        if (!L.isOpen(state, m.id)) tape(x, a, b, c - a, d - b, m.step, u);
+        if (m.shape) form(x, m, [ix, iy, iw, ih], !L.isOpen(state, m.id) ? 'closed' : state.last.includes(m.id) ? 'last' : '', u);
+        else if (!L.isOpen(state, m.id)) tape(x, a, b, c - a, d - b, m.step, u);
         else if (state.last.includes(m.id)) {
           const t = Math.max(3, u * 0.007);
           x.strokeStyle = C.edge; x.lineWidth = t; x.strokeRect(a - t / 2, b - t / 2, c - a + t, d - b + t);
         }
       }
-      for (const p of scene.strokes || []) if (p.slot === name) stroke(x, p.pts, ix, iy, iw, ih, Math.max(2, u * 0.007));
+      for (const p of marks) if (!p.keep) mark(x, p, ix, iy, iw, ih, thin);
       x.restore();
     };
     const fit = (image, [fx, fy, fw, fh]) => {
@@ -158,8 +162,40 @@
   }
   const COVER = '#dfe8e2';
   function cutText(x, text, max) { let s = text; while (s.length > 3 && x.measureText(s).width > max) s = s.slice(0, -2) + '…'; return s; }
-  function stroke(x, pts, ix, iy, iw, ih, width) {
-    x.strokeStyle = C.pen; x.lineWidth = width; x.lineCap = x.lineJoin = 'round';
+  /* Eine Markierung zeichnen. Durchscheinende Farben werden multipliziert, Schrift bleibt darunter voll lesbar. */
+  function mark(x, k, ix, iy, iw, ih, thin) {
+    const [line, fill] = INK[k.color] || INK.red, p = k.pts.map(([a, b]) => [ix + a * iw, iy + b * ih]), [a, b] = [p[0], p[p.length - 1]];
+    x.save(); x.strokeStyle = line; x.lineWidth = thin; x.lineCap = x.lineJoin = 'round';
+    if (k.kind === 'marker') { x.globalCompositeOperation = 'multiply'; x.lineCap = 'butt'; if (p.length < 2) x.lineCap = 'round'; stroke(x, k.pts, ix, iy, iw, ih, fill, Math.max(4, k.w * ih)); }
+    else if (k.kind === 'area') { x.globalCompositeOperation = 'multiply'; x.fillStyle = fill; x.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); }
+    else if (k.kind === 'ring') { x.beginPath(); x.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, Math.abs(b[1] - a[1]) / 2, 0, 0, 7); x.stroke(); }
+    else if (k.kind === 'arrow') {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), w = Math.atan2(b[1] - a[1], b[0] - a[0]), s = Math.min(thin * 5, len * 0.6);
+      x.beginPath(); x.moveTo(...a); x.lineTo(...b); for (const d of [-0.5, 0.5]) { x.moveTo(b[0] - s * Math.cos(w + d), b[1] - s * Math.sin(w + d)); x.lineTo(...b); } x.stroke();
+    } else stroke(x, k.pts, ix, iy, iw, ih, line, thin);
+    x.restore();
+  }
+  // Umriss einer Abdeckung als Pfad. grow: Rand in Pixeln, damit an der Kante nichts durchscheint
+  function trace(x, m, [ix, iy, iw, ih], grow) {
+    x.beginPath();
+    if (m.shape === 'round') { const [a, b, w, h] = m.rect; x.ellipse(ix + (a + w / 2) * iw, iy + (b + h / 2) * ih, Math.max(0, w * iw / 2 + grow), Math.max(0, h * ih / 2 + grow), 0, 0, 2 * Math.PI); }
+    else L.outline(m).forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](ix + a * iw, iy + b * ih));
+    x.closePath();
+  }
+  // Runde und freie Abdeckung, zu oder gerade geöffnet
+  function form(x, m, box, state, u) {
+    if (!state) return;
+    x.lineJoin = 'round'; trace(x, m, box, 1.5);
+    if (state === 'last') { x.strokeStyle = C.edge; x.lineWidth = Math.max(3, u * 0.007); x.stroke(); return; }
+    x.fillStyle = C.mask; x.fill(); x.strokeStyle = C.edge; x.lineWidth = Math.max(3, u * 0.003); x.stroke();
+    const k = L.anchor(m), a = k.x, b = k.y, w = k.w, h = k.h * box[3];
+    x.fillStyle = C.text; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `700 ${Math.max(10, Math.min(h * 0.6, w * box[2] * 0.5, u * 0.05))}px ${FONT}`;
+    x.fillText(m.step, box[0] + a * box[2], box[1] + b * box[3] + h * 0.02);
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  }
+  function stroke(x, pts, ix, iy, iw, ih, color, width) {
+    x.strokeStyle = color; x.lineWidth = width; x.lineJoin = 'round';
     x.beginPath();
     pts.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](ix + a * iw, iy + b * ih));
     if (pts.length === 1) x.lineTo(ix + pts[0][0] * iw + 0.1, iy + pts[0][1] * ih);
@@ -184,5 +220,5 @@
     x.fillText(text, cv.width / 2, cv.height / 2);
     x.textAlign = 'left'; x.textBaseline = 'alphabetic';
   }
-  window.TR.render = { classView, neutral };
+  window.TR.render = { classView, neutral, mark, trace };
 })();

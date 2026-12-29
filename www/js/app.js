@@ -8,7 +8,9 @@
   // kind: compare (A und B), cover (ein Bild), cloze (Lückentext)
   const fresh = () => ({ screen: 'start', kind: 'compare', side: 'A', full: false, hand: false, text: '', gaps: [], rounds: null, round: 0, strokes: [], pen: false, pointer: false, covering: false, more: false, quick: false, pages: [], page: 0, bank: false, template: null, check: false, savedId: '', savedName: '', tour: -1, lasered: false, scene: '', slots: { A: emptySlot(), B: emptySlot(), C: emptySlot() }, third: false, showC: false, aid: null, tools: false, words: {}, reading: false, masks: [], promptKeys: null, question: null,
     tool: 'crop', sel: null, undo: [], reveal: L.closed(), view: HOME, phase: 'preview', staggered: false, t0: 0, prep: 0 });
-  let lessons = [], hinted = false, ways = false;
+  let lessons = [], hinted = false, inkHinted = false, ways = false, shape = 'rect';
+  // Zuletzt gewähltes Werkzeug zum Markieren. Linien und durchscheinende Farben merken sich ihre Farbe getrennt.
+  const ink = { kind: 'marker', line: 'red', fill: 'yellow' }, tint = () => ['marker', 'area'].includes(ink.kind) ? 'fill' : 'line';
   let S = fresh(), target = 'A', panels = {}, sureTimer = 0, toastTimer = 0, sendTimer = 0;
   const outCanvas = I.canvas(O.W, O.H);
   outCanvas.getContext('2d', { willReadFrequently: true });
@@ -52,7 +54,7 @@
   function readText(kind) {
     const box = $('textbody'), add = (tag, text, to) => { const e = document.createElement(tag); e.textContent = text; (to || box).append(e); return e; };
     $('texth').textContent = t('set_' + kind); box.replaceChildren(); box.lang = i18n.lang; box.dataset.kind = kind;
-    if (kind === 'privacy' || kind === 'imprint') add('p', t('legalDraft', { v: legal.VERSION })).className = 'draft';
+    if (kind === 'privacy' || kind === 'imprint') add('p', t('legalDate')).className = 'draft';
     if (kind === 'licenses') for (const [name, text] of licenses) { const d = add('details', ''); add('summary', name, d); add('pre', text, d); }
     else for (const [head, parts] of legal[kind][i18n.lang]) {
       if (head) add('h3', head);
@@ -76,7 +78,7 @@
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.full) { S.full = false; paint(); } });
 
   // ---------- Vorbereitung ----------
-  const remember = () => { S.undo.push({ slots: Object.fromEntries(SLOTS.map(s => [s, { ...S.slots[s] }])), masks: S.masks, third: S.third }); };
+  const remember = () => { S.undo.push({ slots: Object.fromEntries(SLOTS.map(s => [s, { ...S.slots[s] }])), masks: S.masks, third: S.third, strokes: S.strokes }); };
   const patch = (slot, p) => { S.slots = { ...S.slots, [slot]: { ...S.slots[slot], ...p } }; };
   const editors = {};
   $('panels').innerHTML = SLOTS.map(s => `<section class="panel" aria-label="${s}"><div><b>${s}</b><span class="seg tabs">${SLOTS.map(k => `<button data-a="side" data-v="${k}">${k}</button>`).join('')}</span><span class="gap"></span>
@@ -84,16 +86,16 @@
     <button class="clean" data-a="rotate" data-s="${s}" data-i="rotate" data-t="rotate"></button><button class="clean tone extra" data-a="tone" data-s="${s}" data-i="tone" data-t="tone"></button><button class="clean" data-a="replace" data-s="${s}" data-i="photo" data-t="replace"></button><button class="fullbtn" data-a="full" data-s="${s}" data-i="full"></button></div>
     <div class="add"><button class="primary" data-a="shoot" data-s="${s}" data-i="photo" data-t="shoot"></button><button data-a="pick" data-s="${s}" data-i="gallery" data-t="pick"></button><small data-t="addHint"></small><button data-a="pickpdf" data-s="${s}" data-t="addPdf"></button></div><canvas id="ed${s}"></canvas></section>`).join('');
   for (const s of SLOTS) editors[s] = editor($('ed' + s), s, {
-    get: () => ({ ...S.slots[s], tool: S.screen === 'mask' ? 'mask' : S.tool, words: S.screen === 'mask' ? S.words[s] : null, masks: S.masks.filter(m => m.slot === s), sel: S.sel, hand: S.hand && editors[s].scale > 1 }),
+    get: () => ({ ...S.slots[s], tool: S.screen === 'mask' ? 'mask' : S.tool, shape, words: S.screen === 'mask' ? S.words[s] : null, masks: S.masks.filter(m => m.slot === s), sel: S.sel, hand: S.hand && editors[s].scale > 1 }),
     zoomed: () => paint(),
     select: id => { S.sel = id; paint(); },
     tooSmall: () => toast(t('tooSmall')), badQuad: () => toast(t('badQuad')),
-    commit(slot, kind, rect, id) {
+    commit(slot, kind, rect, id, form) {
       remember();
       if (kind === 'crop') patch(slot, { crop: rect });
       if (kind === 'warp') patch(slot, { quad: rect });
       if (kind === 'redact') patch(slot, { redact: [...S.slots[slot].redact, rect] });
-      if (kind === 'mask') { const r = L.addMask(S.masks, slot, rect); S.masks = r.masks; S.sel = null; } // nicht auswählen, sonst greift der nächste Strich dessen Ecken
+      if (kind === 'mask') { const r = L.addMask(S.masks, slot, rect, form); S.masks = r.masks; S.sel = null; } // nicht auswählen, sonst greift der nächste Strich dessen Ecken
       if (kind === 'move') { S.masks = L.setRect(S.masks, id, rect); S.sel = id; }
       paint();
     }
@@ -101,7 +103,7 @@
   function setImage(slot, image) {
     if (!S.t0) S.t0 = Date.now();
     remember();
-    S.masks = L.compact(S.masks.filter(m => m.slot !== slot)); S.words = {};
+    S.masks = L.compact(S.masks.filter(m => m.slot !== slot)); S.words = {}; S.strokes = S.strokes.filter(k => k.slot !== slot);
     patch(slot, { ...emptySlot(), image });
   }
   async function addFiles(files) {
@@ -192,7 +194,7 @@
     remember();
     for (const s of list) {
       const k = S.slots[s], flat = src => { if (!src) return null; const a = I.bake(src, FULL, k.redact), b = I.warp(a, k.quad); I.wipe(a); return b; };
-      S.masks = L.warpMasks(S.masks, s, k.quad);
+      S.masks = L.warpMasks(S.masks, s, k.quad); S.strokes = L.mapMarks(S.strokes, s, L.quadMap(k.quad).from, 1);
       patch(s, { image: flat(k.image), raw: flat(k.raw), crop: FULL, redact: [], quad: null, example: false });
     }
   }
@@ -202,7 +204,7 @@
     for (const s of SLOTS) {
       const k = S.slots[s]; if (!k.image) continue;
       const image = I.bake(k.image, k.crop, k.redact);
-      S.masks = L.cropMasks(S.masks, s, k.crop);
+      S.masks = L.cropMasks(S.masks, s, k.crop); { const [a, b, w, h] = k.crop; S.strokes = L.mapMarks(S.strokes, s, (u, v) => [(u - a) / w, (v - b) / h], 1 / h); }
       patch(s, { image, raw: null, crop: FULL, redact: [] });
     }
     S.undo = []; S.words = {};
@@ -214,13 +216,15 @@
   function fitTemplate() {
     if (!S.template || S.masks.length) return;
     for (const m of [...S.template.masks].sort((a, b) => a.step - b.step)) if (used().includes(m.slot) && S.slots[m.slot].image) {
-      const k = L.addMask(S.masks, m.slot, m.rect); S.masks = k.masks.map(q => q.id === k.id ? { ...q, step: m.step } : q);
+      const k = L.addMask(S.masks, m.slot, m.rect, m); S.masks = k.masks.map(q => q.id === k.id ? { ...q, step: m.step } : q);
     }
     S.masks = L.compact(S.masks); S.staggered = S.template.staggered; S.template = null; S.check = S.masks.length > 0;
   }
 
   // ---------- Lückentext ----------
   function buildCloze() {
+    // Nach einer Textänderung säßen Markierungen an der falschen Stelle
+    const key = S.text + JSON.stringify(S.gaps); if (S.clozeKey !== key) S.strokes = []; S.clozeKey = key;
     I.wipe(S.slots.A.image);
     const r = textImage(S.text, S.gaps);
     patch('A', { ...emptySlot(), image: r.image }); S.masks = r.masks;
@@ -255,7 +259,7 @@
     const cloze = S.kind === 'cloze', slots = {}; sheetPages.forEach(p => I.wipe(p.canvas));
     for (const s of SLOTS) slots[s] = { image: S.slots[s].image, title: S.slots[s].titleKey && t(S.slots[s].titleKey) };
     const prompt = S.question !== null ? S.question : S.promptKeys ? t(S.promptKeys[0]) : standard();
-    sheetPages = B.sheet({ kind: S.kind, slots, masks: S.masks, text: S.text, gaps: S.gaps, prompt, solution: sheetSolution, bank: cloze && S.bank && !sheetSolution ? Z.bank(S.text, S.gaps) : null,
+    sheetPages = B.sheet({ kind: S.kind, slots, masks: S.masks, marks: S.strokes.filter(k => k.keep), text: S.text, gaps: S.gaps, prompt, solution: sheetSolution, bank: cloze && S.bank && !sheetSolution ? Z.bank(S.text, S.gaps) : null,
       labels: { name: t('name'), date: t('date'), solution: t('solution'), bank: t('bank') } });
     $('sheetview').replaceChildren(...sheetPages.map(p => p.canvas));
     $('sheetnote').textContent = t(sheetSolution ? 'solutionNote' : 'sheetNote') + (sheetPages.length > 1 ? ' ' + t('sheetPages', { n: sheetPages.length }) : '');
@@ -281,7 +285,7 @@
     if (S.screen !== 'teach' || S.phase === 'paused') laserOff();
     if (S.screen !== 'teach') return;
     if (S.phase === 'paused') { line = null; if (coverDraft) { S.masks = coverDraft.base; coverDraft = null; } }
-    $('teach').style.setProperty('--dock', document.querySelector('.dock').offsetHeight + $('coach').offsetHeight + 'px');
+    $('teach').style.setProperty('--dock', $('teach').clientHeight - $('stage').offsetTop - $('stage').offsetHeight + 'px');
     const c = $('stage'), r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
     c.width = Math.max(1, Math.round(r.width * d)); c.height = Math.max(1, Math.round(r.height * d));
     if (S.phase === 'paused') { panels = {}; R.neutral(c, t('paused')); }
@@ -384,16 +388,17 @@
     if (line && touches.size > 1) { S.strokes = S.strokes.filter(k => k !== line); line = null; }
     if (coverDraft && touches.size > 1) { S.masks = coverDraft.base; coverDraft = null; drawStage(true); }
     const m = S.covering && S.phase !== 'paused' && touches.size === 1 && panelAt(...p);
-    if (m) coverDraft = { slot: m, at: inkAt(m, p), base: S.masks };
+    if (m) coverDraft = { slot: m, pts: [inkAt(m, p)], base: S.masks };
     const k = S.pen && S.phase !== 'paused' && touches.size === 1 && panelAt(...p);
-    if (k) { line = { slot: k, pts: [inkAt(k, p)] }; S.strokes = [...S.strokes, line]; drawStage(true); }
+    // Die Breite des Textmarkers richtet sich nach dem Bild. Wer hineinzoomt, markiert feiner.
+    if (k) { line = { slot: k, kind: ink.kind, color: ink[tint()], w: 0.05 * Math.min(stage.width, stage.height) / panels[k].image[3], pts: [inkAt(k, p)] }; S.strokes = [...S.strokes, line]; drawStage(true); }
   });
   stage.addEventListener('pointermove', e => {
     const f = touches.get(e.pointerId); if (!f || S.phase === 'paused') return;
     const old = f.p; f.p = pos(e);
     if (laser) return laserAt(aim(e, f.p));
-    if (coverDraft) { const [u, v] = inkAt(coverDraft.slot, f.p); S.masks = L.addMask(coverDraft.base, coverDraft.slot, L.rectFromPoints(...coverDraft.at, u, v)).masks; drawStage(true); return; }
-    if (line) { line.pts.push(inkAt(line.slot, f.p)); drawStage(true); return; }
+    if (coverDraft) { const d = coverDraft, i = panels[d.slot].image; d.pts.push(inkAt(d.slot, f.p)); const k = L.drawn(shape, d.pts, i[2] / i[3]); S.masks = L.addMask(d.base, d.slot, k.rect, k).masks; drawStage(true); return; }
+    if (line) { const q = inkAt(line.slot, f.p); if (L.twoPoint(line.kind)) line.pts = [line.pts[0], q]; else line.pts.push(q); drawStage(true); return; }
     if (touches.size === 2) {
       const [a, b] = [...touches.values()].map(k => k.p), dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
       if (pinch) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, dist / pinch);
@@ -413,7 +418,13 @@
     const lasered = !!laser; touches.delete(e.pointerId); pinch = 0; laserOff();
     if (touches.size) return;
     grab = null;
-    if (line) { line = null; return paint(); }
+    if (line) {
+      const k = line, [a, b] = k.pts; line = null;
+      if (L.twoPoint(k.kind) && (!b || Math.hypot(f.p[0] - f.from[0], f.p[1] - f.from[1]) < 12 * stage.width / stage.clientWidth)) { S.strokes = S.strokes.filter(q => q !== k); toast(t('markSmall')); }
+      // In der Vorschau gezeichnet heißt vorbereitet: bleibt erhalten und liegt unter den Abdeckungen
+      else if (S.phase === 'preview') { k.keep = true; if (!inkHinted) { inkHinted = true; toast(t('markKeep')); } }
+      return paint();
+    }
     if (coverDraft) { if (!ok) S.masks = coverDraft.base; else if (S.masks === coverDraft.base) toast(t('tooSmall')); coverDraft = null; return paint(); }
     if (S.pen || S.pointer) return paint();
     // Wischen blättert, aber nur mit einem Finger, ohne Zoom und ohne Hilfe
@@ -431,7 +442,7 @@
     // Was die Hilfe gerade zudeckt, lässt sich nicht antippen
     if (panels[k].lens && L.contains(panels[k].lens, x, y, 0)) return;
     if (a && a.kind === 'read' && (v > a.y + a.h || (!a.keep && v < a.y))) return;
-    const m = [...shown()].reverse().find(q => q.slot === k && L.contains(q.rect, (x - ix) / iw, (y - iy) / ih, 0));
+    const m = [...shown()].reverse().find(q => q.slot === k && L.covers(q, (x - ix) / iw, (y - iy) / ih));
     if (m) reveal(L.tap(shown(), S.reveal, m.id, S.staggered));
   }
 
@@ -472,6 +483,7 @@
     if (screen === 'start') { paintTemplates(); drawDemo(); }
     if (screen === 'text' || screen === 'gaps') paintCloze();
     paintQuestions();
+    paintTools();
     if (prep) {
       const m = S.masks.find(k => k.id === S.sel), n = L.stepNumbers(S.masks).length;
       const one = S.kind === 'cover', free = one && !S.template;
@@ -532,7 +544,7 @@
       $('next').classList.toggle('primary', S.phase === 'live');
       $('next').disabled = off || (p.done === p.total && !further); $('back').disabled = off || (!S.reveal.past.length && !(deck && S.page));
       $('next').textContent = t(p.done === p.total && further ? 'nextPhoto' : 'next');
-      $('cover').disabled = off || (!S.reveal.open.length && !S.strokes.length); $('all').disabled = off || p.done === p.total;
+      $('cover').disabled = off || (!S.reveal.open.length && S.strokes.every(k => k.keep)); $('all').disabled = off || p.done === p.total;
       $('mode').hidden = !PAIR.every(s => S.slots[s].image);
       $('pen').setAttribute('aria-pressed', S.pen); $('pen').disabled = $('covering').disabled = $('pointer').disabled = off; $('pointer').setAttribute('aria-pressed', S.pointer); $('penundo').hidden = !S.strokes.length; $('penundo').disabled = off;
       $('aids').setAttribute('aria-expanded', S.tools); $('aids').setAttribute('aria-pressed', !!aid); $('aids').disabled = off;
@@ -553,6 +565,14 @@
       if (!$('all').dataset.sure) label($('all'), t('revealAll'));
       drawStage();
     }
+  }
+  // Formen fürs Abdecken, Werkzeuge und Farben fürs Markieren
+  function paintTools() {
+    const pickers = (a, list, now, names) => list.map(k => `<button data-a="${a}" data-v="${k}" aria-pressed="${k === now}" aria-label="${t(names + k)}" title="${t(names + k)}">${icon(k)}<span>${t(names + k)}</span></button>`).join('');
+    const shapes = pickers('shape', L.SHAPES, shape, 'shape_'); $('shapes').innerHTML = shapes; $('shapebar').innerHTML = `<div class="seg" role="group" aria-label="${t('shape')}">${shapes}</div>`;
+    $('inkkinds').innerHTML = pickers('inkkind', L.MARKS, ink.kind, 'mark_');
+    const fill = tint() === 'fill'; $('inks').innerHTML = L.INKS.map(k => `<button data-a="ink" data-v="${k}" aria-pressed="${k === ink[tint()]}" aria-label="${t((fill ? 'fill_' : 'ink_') + k)}" style="--ink:${theme.INK[k][fill ? 1 : 0]}"></button>`).join('');
+    const on = S.screen === 'teach' && S.phase !== 'paused'; $('shapebar').hidden = !on || !S.covering; $('inkbar').hidden = !on || !S.pen; $('inkclear').disabled = !S.strokes.length;
   }
   function paintCloze() {
     const gaps = S.screen === 'gaps';
@@ -607,7 +627,7 @@
   // ---------- Bedienung ----------
   function go(screen) { S.more = false; S.quick = false; if (S.reading) { S.reading = false; T.stop(); } laserOff(); grab = null; if (coverDraft) { S.masks = coverDraft.base; coverDraft = null; } $('toast').textContent = ''; S.screen = screen; S.sel = null; calm(); touches.clear(); paint(); }
   function startLesson(p) { wipeAll(); $('toast').textContent = ''; S = { ...fresh(), ...p }; }
-  function openTeach() { S.reveal = L.closed(); S.view = HOME; S.strokes = []; S.pen = false; S.pointer = S.covering = false; S.aid = null; S.tools = false; S.showC = false; S.phase = 'preview'; S.check = false; if (S.full) setFull(false); go('teach'); if (!hinted && S.tour < 0) { hinted = true; toast(t('laserHint')); } }
+  function openTeach() { S.reveal = L.closed(); S.view = HOME; S.strokes = S.strokes.filter(k => k.keep); S.pen = false; S.pointer = S.covering = false; S.aid = null; S.tools = false; S.showC = false; S.phase = 'preview'; S.check = false; if (S.full) setFull(false); go('teach'); if (!hinted && S.tour < 0) { hinted = true; toast(t('laserHint')); } }
   // Eine Runde ist ein Lückentext {text, gaps, prompts} oder eine fertige Bildszene {slots, masks, prompts}
   function setRound(i) {
     const k = S.rounds[i]; S.round = i; S.promptKeys = k.prompts; S.reveal = L.closed(); S.strokes = []; S.view = HOME; S.aid = null; S.staggered = !!k.staggered;
@@ -671,7 +691,7 @@
     },
     tour() {
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
-      const m = examples.math(i18n.lang); startLesson({ kind: 'cover', tour: 0, slots: { A: { ...emptySlot(), ...m.slots.A, titleKey: '', example: true }, B: emptySlot(), C: emptySlot() } }); openTeach();
+      shape = 'rect'; const m = examples.math(i18n.lang); startLesson({ kind: 'cover', tour: 0, slots: { A: { ...emptySlot(), ...m.slots.A, titleKey: '', example: true }, B: emptySlot(), C: emptySlot() } }); openTeach();
     },
     // Wer unterwegs ein eigenes Foto dazugenommen hat, behält die Stunde
     tourend() { setPref('tour', 'done'); S.tour = -1; if (S.pages.length) paint(); else actions.discard(); },
@@ -712,9 +732,10 @@
       if (S.promptKeys && !S.promptKeys.length) S.promptKeys = null;
       if (l.kind === 'cloze') buildCloze();
       else for (const k of Object.keys(l.images)) patch(k, { image: l.images[k], titleKey: l.slots[k].titleKey });
-      const masks = list => list.reduce((all, m) => { const k = L.addMask(all, m.slot, m.rect); return k.masks.map(q => q.id === k.id ? { ...q, step: m.step } : q); }, []);
+      const masks = list => list.reduce((all, m) => { const k = L.addMask(all, m.slot, m.rect, m); return k.masks.map(q => q.id === k.id ? { ...q, step: m.step } : q); }, []);
       if (l.kind !== 'cloze') S.masks = masks(l.masks);
-      for (const k of l.more || []) { addPage(k.image); Object.assign(S.pages[S.pages.length - 1], { masks: masks(k.masks), question: k.question }); }
+      S.strokes = l.marks || [];
+      for (const k of l.more || []) { addPage(k.image); Object.assign(S.pages[S.pages.length - 1], { masks: masks(k.masks), strokes: k.marks || [], question: k.question }); }
       openTeach(); // immer verdeckt und noch nicht freigegeben
     },
     async lessonoff(b) {
@@ -739,8 +760,12 @@
       const pdf = B.toPdf(sheetPages), name = i18n.lang === 'de' ? (sheetSolution ? 'Loesung.pdf' : 'Arbeitsblatt.pdf') : (sheetSolution ? 'Answers.pdf' : 'Worksheet.pdf');
       const result = await saveFile(name, pdf); $('sheetnote').textContent = t('s_' + result);
     },
-    pen() { S.pen = !S.pen; S.pointer = S.covering = false; paint(); },
-    covering() { S.covering = !S.covering; S.pen = S.pointer = false; paint(); if (S.covering && S.tour < 0) toast(t('coveringHint')); },
+    pen() { S.pen = !S.pen; S.pointer = S.covering = false; S.tools = false; paint(); },
+    shape(b) { shape = b.dataset.v; S.sel = null; paint(); },
+    inkkind(b) { ink.kind = b.dataset.v; paint(); },
+    ink(b) { ink[tint()] = b.dataset.v; paint(); },
+    inkclear() { S.strokes = []; paint(); },
+    covering() { S.covering = !S.covering; S.pen = S.pointer = S.tools = false; paint(); if (S.covering && S.tour < 0) toast(t('coveringHint')); },
     pointer() { S.pointer = !S.pointer; S.pen = S.covering = false; paint(); if (S.pointer) toast(t('pointerHint')); },
     penundo() { S.strokes = S.strokes.slice(0, -1); paint(); },
     async photos() {
@@ -773,11 +798,11 @@
     },
     ocrtext() { const text = S.ocrText.slice(0, 3000); startLesson({ screen: 'text', kind: 'cloze', text }); paint(); toast(t('ocrCheck')); },
     phototext() { $('textfile').value = ''; $('textfile').click(); },
-    undo() { const u = S.undo.pop(); if (u) { S.slots = u.slots; S.masks = u.masks; S.third = u.third; S.sel = null; if (!used().includes(S.side)) S.side = 'A'; paint(); } },
+    undo() { const u = S.undo.pop(); if (u) { S.slots = u.slots; S.masks = u.masks; S.strokes = u.strokes; S.third = u.third; S.sel = null; if (!used().includes(S.side)) S.side = 'A'; paint(); } },
     rotate(b) {
       const s = b.dataset.s, k = S.slots[s]; remember();
       patch(s, { image: I.rotate(k.image), raw: k.raw && I.rotate(k.raw), quad: null, crop: L.rotateRect(k.crop), redact: k.redact.map(L.rotateRect), example: false });
-      S.masks = L.rotateMasks(S.masks, s); paint();
+      S.masks = L.rotateMasks(S.masks, s); S.strokes = L.mapMarks(S.strokes, s, (u, v) => [1 - v, u], k.image.height / k.image.width); paint();
     },
     toMask() { if (!SLOTS.some(s => S.slots[s].image)) return toast(t('needPhoto')); bakeAll(); fitTemplate(); S.hand = false; if (!S.slots[S.side].image) S.side = SLOTS.find(s => S.slots[s].image); go('mask'); },
     toClean() { S.undo = []; S.scene = ''; S.tool = 'crop'; SLOTS.forEach(s => patch(s, { example: false })); go('clean'); },
@@ -790,12 +815,12 @@
     // Sind alle Schritte offen, geht es mit dem nächsten Foto weiter. So reicht eine Fernbedienung.
     next() { const p = L.progress(shown(), S.reveal); if (S.phase !== 'paused' && p.done === p.total && S.page < S.pages.length - 1) return flip(1); reveal(L.next(shown(), S.reveal, S.staggered)); },
     back() { if (S.phase !== 'paused' && !S.reveal.past.length && S.page) return flip(-1); reveal(L.back(S.reveal)); },
-    // Striche können die Lösung verraten und verschwinden deshalb mit
-    cover() { S.view = HOME; S.strokes = []; reveal(L.coverAll()); },
+    // Im Unterricht Gezeichnetes kann die Lösung verraten und verschwindet deshalb mit. Vorbereitetes liegt unter den Abdeckungen.
+    cover() { S.view = HOME; S.strokes = S.strokes.filter(k => k.keep); reveal(L.coverAll()); },
     step(b) { reveal(L.toggleStep(shown(), S.reveal, +b.dataset.v)); },
     mode(b) { S.staggered = b.dataset.v === '1'; paint(); },
     zoomout() { S.view = HOME; paint(); },
-    aids() { S.tools = !S.tools; S.more = false; paint(); },
+    aids() { S.tools = !S.tools; S.more = false; if (S.tools) S.pen = S.covering = false; paint(); },
     aid(b) {
       const kind = b.dataset.v, { scale, cx, cy } = S.view, w = 0.4 / scale, h = 0.2 / scale;
       if (S.aid && S.aid.kind === kind) S.aid = null;
@@ -816,7 +841,7 @@
       $('endtime').textContent = S.prep ? t('endTime', { s: S.prep }) : ''; $('again').hidden = S.screen !== 'teach'; $('discard').textContent = t(S.savedId || S.screen === 'start' ? 'end' : 'endDiscard');
       $('sheet3').hidden = $('keep3').hidden = !(S.screen === 'teach' || (S.screen === 'mask' && S.masks.length) || (S.screen === 'gaps' && S.gaps.length)); if (!S.masks.length) $('sheet3').hidden = true; $('enddlg').showModal();
     },
-    again() { $('enddlg').close(); S.showC = false; S.aid = null; S.reveal = L.closed(); S.strokes = []; S.view = HOME; S.pages.forEach(k => { k.reveal = L.closed(); k.strokes = []; }); setPhase('paused'); },
+    again() { $('enddlg').close(); S.showC = false; S.aid = null; S.reveal = L.closed(); S.strokes = S.strokes.filter(k => k.keep); S.view = HOME; S.pages.forEach(k => { k.reveal = L.closed(); k.strokes = k.strokes.filter(q => q.keep); }); setPhase('paused'); },
     discard() { O.neutral(); $('enddlg').close(); wipeAll(); S = fresh(); $('text').value = ''; $('file').value = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (window.cordova) setFull(false); I.wipe(outCanvas); outCanvas.width = O.W; outCanvas.height = O.H; paint(); }
   };
   function shift(dir) { const m = S.masks.find(k => k.id === S.sel); if (m) { remember(); S.masks = L.moveStep(S.masks, m.step, dir); paint(); } }

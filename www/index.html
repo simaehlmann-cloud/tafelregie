@@ -61,6 +61,7 @@
       <button data-a="undo" data-i="undo" data-t="undo"></button><button id="third" data-a="third"></button>
     </div>
     <div class="tools mask">
+      <div id="shapes" class="seg" role="group" data-l="shape"></div>
       <button data-a="undo" data-i="undo" data-t="undo"></button>
       <button id="ocr" class="extra" data-a="ocr" data-t="ocr"></button><button id="ocrtext" class="extra" data-a="ocrtext" data-t="ocrText"></button>
       <button id="save" class="extra" data-a="save" data-t="save"></button><button id="keep1" data-a="keep" data-t="keep"></button><button id="sheet1" class="extra" data-a="sheet" data-t="sheet"></button>
@@ -93,12 +94,14 @@
     <button id="newphoto2" data-a="newphoto" data-i="photo" data-t="newPhoto"></button><button id="droppage" data-a="droppage" data-i="end"></button><button data-a="keep" data-i="save" data-t="keep"></button><button id="sheet4" data-a="sheet" data-i="sheet" data-t="sheet"></button><button class="onlysimple" data-a="tools" data-v="0" data-i="aids" data-t="toolsMore"></button><button data-a="settings" data-i="settings" data-t="settings"></button>
   </div>
   <div id="coach" role="status" hidden><p id="coachtext"></p><button id="coachend" data-a="tourend"></button></div>
+  <div id="shapebar" class="toolbar" role="group" data-l="shape" hidden></div>
+  <div id="inkbar" class="toolbar" role="group" data-l="marking" hidden><div id="inkkinds" class="seg" role="group" data-l="marking"></div><div id="inks" role="group" data-l="colour"></div><button id="inkclear" data-a="inkclear" data-t="inkClear"></button></div>
   <div id="aidbar" role="group" data-l="aids" hidden><button data-a="aid" data-v="spot" data-t="spot"></button><button data-a="aid" data-v="lens" data-t="lens"></button><button data-a="aid" data-v="read" data-t="read"></button><button id="swipe" data-a="aid" data-v="swipe" data-t="swipe"></button>
     <button class="read" data-a="readmove" data-v="-1" data-l="readUp">↑</button><button class="read" data-a="readmove" data-v="1" data-l="readDown">↓</button><button id="readkeep" class="read" data-a="readkeep" data-t="readKeep"></button></div>
   <div class="dock">
     <div class="tools">
       <button id="covering" data-a="covering" data-i="cover" data-t="covering"></button>
-      <button id="pen" data-a="pen" data-i="pen" data-t="pen"></button><button id="pointer" data-a="pointer" data-i="laser" data-t="pointer"></button>
+      <button id="pen" data-a="pen" data-i="marker" data-t="marking" aria-controls="inkbar"></button><button id="pointer" data-a="pointer" data-i="laser" data-t="pointer"></button>
       <button id="aids" class="extra" data-a="aids" data-i="aids" data-t="aids" aria-controls="aidbar"></button>
       <button id="teachfull" data-a="full" data-i="full" data-t="fullOn"></button>
       <button id="moretools" data-a="more" data-i="more" data-t="moreTools" aria-controls="more"></button>
