@@ -24,12 +24,8 @@ APP=$(find platforms/ios/build -maxdepth 2 -name '*.app' | head -1)
 [ -n "$APP" ] || { echo "::error::Keine App gefunden."; exit 1; }
 bash tools/ios-fertig-pruefen.sh "$APP"
 KENNUNG=de.wisdompeak.zeigewerk; mkdir -p bilder; FEHLER=0
-for ART in iPad iPhone; do
-  [ "$ART" = iPad ] && ID=$IPAD || ID=$IPHONE
-  echo "== $ART: $(xcrun simctl list devices | grep "$ID" | sed 's/ (.*//;s/^ *//')"
-  xcrun simctl bootstatus "$ID" -b > /dev/null
-  xcrun simctl install "$ID" "$APP"
-  xcrun simctl launch "$ID" "$KENNUNG"
+# Wartet höchstens zwei Minuten, bis der Selbsttest in der App fertig ist. Setzt ERGEBNIS.
+warten() {
   ERGEBNIS=""
   for _ in $(seq 1 30); do
     sleep 4
@@ -44,6 +40,28 @@ PY
 )
     case "$ERGEBNIS" in *'"fertig"'*) break ;; esac
   done
+  case "$ERGEBNIS" in *'"fertig"'*) return 0 ;; *) return 1 ;; esac
+}
+# Hängt der Start, zeigt das Protokoll, wo: Prozesse, Aufrufliste der App und ihre letzten Meldungen.
+diagnose() {
+  echo "== Diagnose $ART"; uptime
+  ps -axo pid,pcpu,etime,comm | grep -E "Zeigewerk|WebKit" | grep -v grep || true
+  local PID; PID=$(pgrep -nx Zeigewerk || true)
+  [ -z "$PID" ] || { sample "$PID" 2 -file haenger.txt > /dev/null 2>&1 || true; sed -n '/Call graph/,/Total number/p' haenger.txt | head -60 || true; }
+  xcrun simctl spawn "$ID" log show --last 3m --style compact --predicate 'process == "Zeigewerk" OR process CONTAINS "WebKit"' 2>/dev/null | grep -iE "error|fault|fail|crash|terminat|unrespons|timeout" | tail -40 | cut -c1-300 || true
+}
+for ART in iPad iPhone; do
+  [ "$ART" = iPad ] && ID=$IPAD || ID=$IPHONE
+  echo "== $ART: $(xcrun simctl list devices | grep "$ID" | sed 's/ (.*//;s/^ *//')"
+  xcrun simctl bootstatus "$ID" -b > /dev/null
+  xcrun simctl install "$ID" "$APP"
+  xcrun simctl launch "$ID" "$KENNUNG"
+  if ! warten; then
+    echo "::warning::$ART: Der erste Start blieb hängen."; diagnose
+    # Zweiter Start zur Unterscheidung. Der Lauf gilt trotzdem als nicht bestanden.
+    FEHLER=1; xcrun simctl terminate "$ID" "$KENNUNG" || true; xcrun simctl launch "$ID" "$KENNUNG"
+    warten && echo "$ART: Zweiter Start in Ordnung." || echo "$ART: Auch der zweite Start blieb hängen."
+  fi
   xcrun simctl io "$ID" screenshot "bilder/$ART.png"
   # Verkleinert auch ins Protokoll, falls das Artefakt nicht erreichbar ist
   sips -Z 900 -s format jpeg -s formatOptions 60 "bilder/$ART.png" --out "$ART.jpg" > /dev/null

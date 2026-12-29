@@ -36,7 +36,7 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - name: Bedienung im Browser
-        run: printf '%s\n' browser start simple lessons pdf | xargs -P 3 -I{} npm run test:{}
+        run: printf '%s\n' browser start simple lessons pdf shapes | xargs -P 3 -I{} npm run test:{}
 
   ios:
     needs: pruefungen
