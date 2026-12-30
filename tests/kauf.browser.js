@@ -58,6 +58,10 @@ const only = process.env.NUR || '';
   check('App Store nicht erreichbar: Hinweis, erneut abrufen, Probestunde geht', { set: { price: '!offline' } }, async p => {
     await tap(p, 'compare'); await p.waitForFunction(() => /Internet/.test(document.getElementById('pronote').textContent)); assert.ok(!await sees(p, '#probuy')); await p.evaluate(() => { window.__store.price = '1,99 €'; }); await tap(p, 'proprice'); await p.waitForFunction(() => /1,99/.test(document.getElementById('probuy').textContent)); assert.ok(await sees(p, '#probuy')); await tap(p, 'protrial'); assert.equal(await screen(p), 'clean/');
   });
+  check('App Store antwortet gar nicht: nach 20 Sekunden ein Hinweis', {}, async p => {
+    await p.evaluate(() => { const f = window.setTimeout; window.setTimeout = (g, ms) => f(g, ms === 20000 ? 200 : ms); window.__price = window.ZeigewerkKauf.price; window.ZeigewerkKauf.price = () => {}; }); await tap(p, 'compare'); assert.ok(await p.locator('#probuy').isDisabled()); await p.waitForFunction(() => /Keine Verbindung/.test(document.getElementById('pronote').textContent));
+    await p.evaluate(() => { window.ZeigewerkKauf.price = window.__price; }); await tap(p, 'proprice'); await p.waitForFunction(() => /1,99/.test(document.getElementById('probuy').textContent));
+  });
   check('Umweg über Beispiele: eigener Text und eigene Fotos fragen vor dem Zeigen', {}, async p => {
     await tap(p, 'german'); await tap(p, 'more'); await tap(p, 'edit'); await tap(p, 'totext'); await own(p); await tap(p, 'pause'); assert.ok(await shop(p)); assert.equal(await screen(p), 'teach/preview'); await tap(p, 'protrial'); assert.equal(await screen(p), 'teach/live'); assert.equal(await left(p), 2); await tap(p, 'end'); await tap(p, 'discard');
     await tap(p, 'photos'); await p.waitForTimeout(500); await p.evaluate(() => {}); await p.locator('[data-a=replace]:visible').first().click(); await photo(p, () => p.locator('.panel [data-a=pick]:visible').first().click()); await tap(p, 'toMask'); assert.ok(!await shop(p));

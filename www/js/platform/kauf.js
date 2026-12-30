@@ -19,9 +19,10 @@
     if (known !== was) { write(KEY, known || null); change(); }
   }
   const ready = new Promise(ok => { if (active) document.addEventListener('deviceready', ok); });
-  const call = async name => {
+  // limit nur für Abfragen ohne Fenster des Systems: Antwortet der App Store nicht, soll niemand ewig warten. Käufe laufen ohne Frist.
+  const call = async (name, limit) => {
     await ready;
-    return new Promise((ok, no) => { const p = window.ZeigewerkKauf; if (!p) return no(new Error('unavailable')); p[name](ok, e => no(new Error(['offline', 'unavailable', 'notallowed'].includes(e) ? e : 'failed'))); });
+    return new Promise((ok, no) => { if (limit) setTimeout(() => no(new Error('offline')), limit); const p = window.ZeigewerkKauf; if (!p) return no(new Error('unavailable')); p[name](ok, e => no(new Error(['offline', 'unavailable', 'notallowed'].includes(e) ? e : 'failed'))); });
   };
   const job = async name => { const r = await call(name); apply(r); return r.result; };
   if (active) ready.then(() => { if (window.ZeigewerkKauf) window.ZeigewerkKauf.watch(apply); });
@@ -29,7 +30,7 @@
     PRO, TRIALS, active,
     get owned() { return !!known; }, get left() { return TRIALS - used; }, get price() { return price; },
     onChange(f) { change = f; },
-    async load() { price = String(await call('price')); return price; },
+    async load() { price = String(await call('price', 20000)); return price; },
     buy: () => job('buy'), restore: () => job('restore'),
     useTrial() { if (used < TRIALS) write(USED, String(++used)); }
   };
