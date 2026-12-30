@@ -34,12 +34,18 @@
     const small = Math.max(11, u * 0.032);
     x.font = `400 ${small}px ${FONT}`;
     const cw = x.measureText(count).width;
-    const head = heading(x, prompt || ' ', w - 3 * pad - cw, u);
+    // Timer oben rechts. Die Breite richtet sich nach den breitesten Ziffern, damit das Bild nicht jede Sekunde springt.
+    const clock = scene.timer, big = u * 0.058; let tw = 0; if (clock) { x.font = `700 ${big}px ${FONT}`; tw = x.measureText(clock.text.replace(/\d/g, '8')).width + big * 0.8 + (count ? pad : 0); }
+    const head = heading(x, prompt || ' ', w - 3 * pad - cw - tw, u);
     let y = pad + head.size;
     head.lines.forEach((t, i) => x.fillText(t, pad, y + i * head.size * 1.2));
     x.font = `400 ${small}px ${FONT}`;
-    x.fillText(count, w - pad - cw, y);
-    y = prompt ? y + (head.lines.length - 1) * head.size * 1.2 + pad : 0; // ohne Überschrift gehört dem Bild die ganze Fläche
+    x.fillText(count, w - pad - cw - tw, y);
+    if (clock) {
+      const bw = tw - (count ? pad : 0), a = w - pad - bw, b = pad * 0.6; x.fillStyle = clock.done ? C.pen : C.brand; x.fillRect(a, b, bw, big * 1.35);
+      x.fillStyle = '#fff'; x.font = `700 ${big}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(clock.text, a + bw / 2, b + big * 0.72); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = C.text; y = Math.max(y, b + big * 1.35);
+    }
+    y = prompt || clock ? y + (head.lines.length - 1) * head.size * 1.2 + pad : 0; // ohne Überschrift gehört dem Bild die ganze Fläche
 
     if (scene.bank && scene.bank.length) {
       const size = Math.max(12, u * 0.036), step = size * 1.5;

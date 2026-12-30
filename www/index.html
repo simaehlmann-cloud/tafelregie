@@ -91,14 +91,14 @@
   <div id="more" role="group" data-l="moreTools" hidden>
     <div id="rounds"></div>
     <div class="seg" id="mode" role="group"><button data-a="mode" data-v="0" data-t="together"></button><button data-a="mode" data-v="1" data-t="staggered"></button></div>
-    <button id="all" data-a="all" data-i="eye"></button><button id="showc" data-a="showc" data-i="eye"></button><button id="bank" data-a="bank" data-i="text" data-t="bank"></button>
+    <button id="all" data-a="all" data-i="eye"></button><button id="shuffle" class="extra" data-a="shuffle" data-i="shuffle" data-t="shuffle"></button><button id="showc" data-a="showc" data-i="eye"></button><button id="bank" data-a="bank" data-i="text" data-t="bank"></button>
     <button id="photoedit" data-a="photoedit" data-i="crop" data-t="photoEdit"></button><button id="edit" data-a="edit" data-i="masks"></button>
     <button id="newphoto2" data-a="newphoto" data-i="photo" data-t="newPhoto"></button><button id="droppage" data-a="droppage" data-i="end"></button><button data-a="keep" data-i="save" data-t="keep"></button><button id="sheet4" data-a="sheet" data-i="sheet" data-t="sheet"></button><button data-a="toolbox" data-i="tools" data-t="toolsMore"></button><button data-a="settings" data-i="settings" data-t="settings"></button>
   </div>
   <div id="coach" role="status" hidden><p id="coachtext"></p><button id="coachend" data-a="tourend"></button></div>
   <div id="shapebar" class="toolbar" role="group" data-l="shape" hidden></div>
   <div id="inkbar" class="toolbar" role="group" data-l="marking" hidden><div id="inkkinds" class="seg" role="group" data-l="marking"></div><div id="inks" class="dots" role="group" data-l="colour"></div><button id="inkclear" data-a="inkclear" data-t="inkClear"></button></div>
-  <div id="aidbar" role="group" data-l="aids" hidden><button data-a="aid" data-v="spot" data-t="spot"></button><button data-a="aid" data-v="lens" data-t="lens"></button><button data-a="aid" data-v="read" data-t="read"></button><button id="swipe" data-a="aid" data-v="swipe" data-t="swipe"></button>
+  <div id="aidbar" role="group" data-l="aids" hidden><button data-a="aid" data-v="spot" data-t="spot"></button><button data-a="aid" data-v="lens" data-t="lens"></button><button data-a="aid" data-v="read" data-t="read"></button><button id="swipe" data-a="aid" data-v="swipe" data-t="swipe"></button><button id="timer" data-a="timer" data-t="timer"></button>
     <button class="read" data-a="readmove" data-v="-1" data-l="readUp">↑</button><button class="read" data-a="readmove" data-v="1" data-l="readDown">↓</button><button id="readkeep" class="read" data-a="readkeep" data-t="readKeep"></button></div>
   <div class="dock">
     <div class="tools">
@@ -123,6 +123,10 @@
 <dialog id="textdlg" class="wide" aria-labelledby="texth"><h2 id="texth"></h2><div id="textbody" tabindex="0"></div><div class="row"><button id="helpex" data-a="exstart" data-i="bulb" data-t="exStart"></button><button class="primary" data-a="closedlg" data-t="close"></button></div></dialog>
 <dialog id="setdlg" aria-labelledby="seth"><h2 id="seth" data-t="settings"></h2><div id="setbody"></div><div class="stack"><button class="primary" data-a="closedlg" data-t="close"></button></div></dialog>
 <dialog id="tooldlg" aria-labelledby="toolh"><h2 id="toolh" data-t="toolsMore"></h2><p data-t="toolboxHint"></p><div id="toollist" class="cards"></div><div class="stack"><button data-a="closedlg" data-t="close"></button></div></dialog>
+<dialog id="timerdlg" aria-labelledby="timerh"><h2 id="timerh" data-t="timer"></h2><p id="timerlead"></p>
+  <div id="timerpick"><button data-a="timerset" data-v="1">1</button><button data-a="timerset" data-v="2">2</button><button data-a="timerset" data-v="3">3</button><button data-a="timerset" data-v="5">5</button><button data-a="timerset" data-v="10">10</button><button data-a="timerset" data-v="15">15</button><button data-a="timerset" data-v="20">20</button><button data-a="timerset" data-v="30">30</button></div>
+  <div id="timerrun"><output id="timernow"></output><div class="stack"><button data-a="timermore" data-t="timerMore"></button><button id="timerhold" data-a="timerhold"></button><button data-a="timeroff" data-t="timerOff"></button></div></div>
+  <div class="stack"><button id="timersound" data-a="timersound" data-t="timerSound"></button><button class="primary" data-a="closedlg" data-t="close"></button></div></dialog>
 <dialog id="gapdlg" aria-labelledby="gaph"><h2 id="gaph" data-t="gapTitle"></h2><p data-t="gapText"></p><div class="stack"><button class="primary" data-a="gapsgo" data-t="gapGo"></button><button data-a="closedlg" data-t="cancel"></button></div></dialog>
 <dialog id="adddlg" aria-labelledby="addh"><h2 id="addh" data-t="newPhoto"></h2>
   <div class="stack"><button data-a="addphoto" data-v="shoot" data-i="photo" data-t="shoot"></button><button data-a="addphoto" data-v="pick" data-i="gallery" data-t="pick"></button><button data-a="addphoto" data-v="pickpdf" data-i="sheet" data-t="addPdf"></button><button data-a="closedlg" data-t="cancel"></button></div></dialog>

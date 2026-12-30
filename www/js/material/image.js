@@ -90,6 +90,22 @@
     ox.putImageData(pic, 0, 0);
     return out;
   }
+  // Eine Spalte in ihre Zeilen teilen → Rechtecke, zusammen genau so groß wie rect. null, wenn sich keine Zeilen finden
+  function lines(src, rect) {
+    const w = rect[2] * src.width, h = rect[3] * src.height, k = Math.min(1, 500 / w, 1800 / h), c = canvas(Math.max(8, w * k), Math.max(8, h * k)), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, rect[0] * src.width, rect[1] * src.height, w, h, 0, 0, c.width, c.height);
+    const W = c.width, H = c.height, clean = contrast(c), a = clean.getContext('2d').getImageData(0, 0, W, H).data, map = new Uint8Array(W * H), dark = (i, j) => j >= 0 && j < H ? map[j * W + i] : 0;
+    for (let o = 0; o < map.length; o++) map[o] = a[o * 4] * 77 + a[o * 4 + 1] * 151 + a[o * 4 + 2] * 28 < 150 * 256 ? 1 : 0;
+    wipe(c); wipe(clean);
+    // Senkrechte Linien am Spaltenrand auslassen
+    const cols = []; for (let i = 0; i < W; i++) { let n = 0; for (let j = 0; j < H; j++) if (dark(i, j)) n++; if (n < H * 0.6) cols.push(i); }
+    if (cols.length < W * 0.3) return null;
+    // Schiefe Fotos: die Neigung suchen, bei der sich Schrift und Lücken am deutlichsten trennen
+    const ink = (slope, every) => { const out = new Float32Array(H); let n = 0; for (let q = 0; q < cols.length; q += every) { const i = cols[q], d = Math.round(slope * (i - W / 2)); n++; for (let j = 0; j < H; j++) out[j] += dark(i, j + d); } return Array.from(out, v => v / n); };
+    let slope = 0, best = -1; for (let s = -12; s <= 12; s++) { const v = ink(s * 0.005, 3).reduce((sum, k) => sum + k * k, 0) * (1 - Math.abs(s) * 0.002); if (v > best) { best = v; slope = s * 0.005; } }
+    const at = window.TR.lesson.rows(ink(slope, 1));
+    return at && at.slice(1).map((v, i) => [rect[0], rect[1] + at[i] * rect[3], rect[2], (v - at[i]) * rect[3]]);
+  }
   const wipe = c => { if (c) { c.width = 1; c.height = 1; } };
-  window.TR.image = { canvas, fromSource, fromFile, rotate, bake, warp, contrast, wipe };
+  window.TR.image = { lines, canvas, fromSource, fromFile, rotate, bake, warp, contrast, wipe };
 })();

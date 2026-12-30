@@ -6,9 +6,9 @@
   const $ = id => document.getElementById(id), SLOTS = ['A', 'B', 'C'], PAIR = ['A', 'B'], FULL = [0, 0, 1, 1], HOME = { scale: 1, cx: 0.5, cy: 0.5 };
   const emptySlot = () => ({ image: null, raw: null, quad: null, crop: FULL, redact: [], titleKey: '' });
   // kind: compare (A und B), cover (ein Bild), cloze (Lückentext)
-  const fresh = () => ({ screen: 'start', kind: 'compare', side: 'A', full: false, hand: false, text: '', gaps: [], rounds: null, round: 0, strokes: [], pen: false, pointer: false, covering: false, more: false, quick: false, pages: [], page: 0, bank: false, template: null, check: false, savedId: '', savedName: '', tour: -1, lasered: false, scene: '', slots: { A: emptySlot(), B: emptySlot(), C: emptySlot() }, third: false, showC: false, aid: null, tools: false, words: {}, reading: false, removed: null, masks: [], promptKeys: null, question: null,
+  const fresh = () => ({ screen: 'start', kind: 'compare', side: 'A', full: false, hand: false, text: '', gaps: [], rounds: null, round: 0, strokes: [], pen: false, pointer: false, covering: false, more: false, quick: false, pages: [], page: 0, bank: false, template: null, check: false, savedId: '', savedName: '', tour: -1, lasered: false, scene: '', slots: { A: emptySlot(), B: emptySlot(), C: emptySlot() }, third: false, showC: false, aid: null, tools: false, words: {}, reading: false, removed: null, timer: null, masks: [], promptKeys: null, question: null,
     tool: 'crop', sel: null, undo: [], reveal: L.closed(), view: HOME, phase: 'preview', staggered: false, t0: 0, prep: 0 });
-  let lessons = [], hinted = false, inkHinted = false, coverHinted = false, ways = false, ideas = false, shape = 'rect';
+  let lessons = [], hinted = false, inkHinted = false, coverHinted = false, ways = false, ideas = false, shape = 'rect', ticker = 0;
   // Zuletzt gewähltes Werkzeug zum Markieren. Linien und durchscheinende Farben merken sich ihre Farbe getrennt.
   const ink = { kind: 'marker', line: 'red', fill: 'yellow' }, tint = () => ['marker', 'area'].includes(ink.kind) ? 'fill' : 'line';
   let S = fresh(), target = 'A', panels = {}, sureTimer = 0, toastTimer = 0, sendTimer = 0;
@@ -97,11 +97,17 @@
       if (kind === 'crop') patch(slot, { crop: rect });
       if (kind === 'warp') patch(slot, { quad: rect });
       if (kind === 'redact') patch(slot, { redact: [...S.slots[slot].redact, rect] });
-      if (kind === 'mask') { const r = L.addMask(S.masks, slot, rect, { ...form, color: tapeColor() }); S.masks = r.masks; S.sel = null; } // nicht auswählen, sonst greift der nächste Strich dessen Ecken
+      if (kind === 'mask' && form && shape === 'lines') { addColumn(slot, rect); S.sel = null; }
+      else if (kind === 'mask') { const r = L.addMask(S.masks, slot, rect, { ...form, color: tapeColor() }); S.masks = r.masks; S.sel = null; } // nicht auswählen, sonst greift der nächste Strich dessen Ecken
       if (kind === 'move') { S.masks = L.setRect(S.masks, id, rect); S.sel = id; }
       paint();
     }
   });
+  // Eine aufgezogene Spalte wird zu einer Abdeckung je Zeile. Findet sich nichts zum Teilen, bleibt sie ganz verdeckt.
+  function addColumn(slot, rect) {
+    const list = I.lines(S.slots[slot].image, rect) || [rect]; for (const r of list) S.masks = L.addMask(S.masks, slot, r, { color: tapeColor() }).masks;
+    toast(list.length > 1 ? t('columnOk', { n: list.length }) : t('columnNone'));
+  }
   function setImage(slot, image) {
     if (!S.t0) S.t0 = Date.now();
     remember();
@@ -276,7 +282,7 @@
     const masks = shown(), progress = L.progress(masks, S.reveal), slots = {};
     for (const s of SLOTS) if (s !== 'C' || S.showC) slots[s] = { image: S.slots[s].image, title: S.slots[s].titleKey && t(S.slots[s].titleKey) };
     const prompt = S.question !== null ? S.question : S.promptKeys ? t(S.promptKeys[Math.min(progress.done, S.promptKeys.length - 1)]) : standard();
-    return { slots, masks, aid: S.aid, state: S.reveal, view: S.view, prompt, progress, strokes: S.strokes, bank: S.kind === 'cloze' && S.bank ? Z.bank(S.text, S.gaps) : null };
+    return { slots, masks, aid: S.aid, state: S.reveal, view: S.view, prompt, progress, strokes: S.strokes, timer: clock(), bank: S.kind === 'cloze' && S.bank ? Z.bank(S.text, S.gaps) : null };
   }
   function sendFrame() {
     clearTimeout(sendTimer); sendTimer = 0;
@@ -290,7 +296,7 @@
     $('teach').style.setProperty('--dock', $('teach').clientHeight - $('stage').offsetTop - $('stage').offsetHeight + 'px');
     const c = $('stage'), r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
     c.width = Math.max(1, Math.round(r.width * d)); c.height = Math.max(1, Math.round(r.height * d));
-    if (S.phase === 'paused') { panels = {}; R.neutral(c, t('paused')); }
+    if (S.phase === 'paused') { panels = {}; R.neutral(c, t('paused') + (S.timer ? ' · ' + clock().text : '')); }
     else { panels = R.classView(c, scene()); if (S.covering) drawHandles(c, d); }
     if (S.phase !== 'live') { clearTimeout(sendTimer); sendTimer = 0; O.neutral(); }
     else if (moving) sendTimer = sendTimer || setTimeout(sendFrame, 90);
@@ -330,9 +336,34 @@
     const css = stage.clientWidth / stage.width, fresh = !d.edit && S.masks !== d.base && S.masks[S.masks.length - 1], [, , iw, ih] = panels[d.slot].image;
     if (!ok || tap || (fresh && Math.min(fresh.rect[2] * iw, fresh.rect[3] * ih) * css < 6)) S.masks = d.base;
     if (!ok) return;
+    if (!tap && !d.edit && shape === 'lines' && S.masks !== d.base) { const r = S.masks[S.masks.length - 1].rect; S.masks = d.base; addColumn(d.slot, r); if (S.masks.length > d.base.length + 1) keepUndo(d.base); return; }
     if (tap) { const m = [...d.base].reverse().find(k => k.slot === d.slot && L.covers(k, ...d.pts[0])); S.sel = m ? m.id : d.edit ? S.sel : null; }
     else if (S.masks === d.base) toast(t('tooSmall'));
     else if (!d.edit && S.tour < 0 && !coverHinted) { coverHinted = true; toast(t('coverEdit')); }
+  }
+  // Ein Schritt zurück beim Abdecken in der Stunde. Gilt nur, solange danach nichts anderes geändert wurde.
+  const keepUndo = before => { S.removed = { before, after: S.masks }; };
+  // ---------- Timer ----------
+  // S.timer: { end } läuft, { left } angehalten, beides in Millisekunden
+  const timeLeft = () => Math.max(0, S.timer.left !== undefined ? S.timer.left : S.timer.end - Date.now());
+  const clock = () => { if (!S.timer) return null; const s = Math.ceil(timeLeft() / 1000); return { text: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, done: !s }; };
+  let gong = null, shownTime = '';
+  function tick() {
+    const c = clock(); if (!c) { clearInterval(ticker); ticker = 0; shownTime = ''; return; }
+    if (c.text === shownTime) return;
+    shownTime = c.text; $('timernow').textContent = c.text; drawStage();
+    if (c.done && S.timer.end) { const late = Date.now() - S.timer.end; S.timer = { left: 0 }; if (late < 3000 && prefs.gong !== false) ring(); toast(t('timerDone')); paint(); }
+  }
+  function setTimer(v) { S.timer = v; shownTime = ''; if (v && !ticker) ticker = setInterval(tick, 200); tick(); paint(); }
+  // Drei weiche Töne, ohne Tondatei
+  function ring() {
+    if (!gong) return;
+    try { for (const i of [0, 1, 2]) { const o = gong.createOscillator(), g = gong.createGain(), a = gong.currentTime + i * 0.45; o.frequency.value = 660; g.gain.setValueAtTime(0.0001, a); g.gain.exponentialRampToValueAtTime(0.4, a + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, a + 0.4); o.connect(g).connect(gong.destination); o.start(a); o.stop(a + 0.42); } } catch (e) { /* Ohne Ton geht es auch */ }
+  }
+  function paintTimer() {
+    const on = !!S.timer; $('timerrun').hidden = !on; $('timerpick').hidden = on; $('timerlead').textContent = t(on ? 'timerRun' : 'timerLead');
+    if (on) { label($('timerhold'), t(S.timer.left !== undefined ? 'timerGo' : 'timerHold')); $('timerhold').hidden = !timeLeft(); }
+    $('timersound').setAttribute('aria-pressed', prefs.gong !== false); $('timer').setAttribute('aria-pressed', on);
   }
   function setPhase(p) {
     S.phase = p; if (p === 'live') S.covering = false; // jetzt soll Antippen aufdecken
@@ -588,6 +619,7 @@
       $('next').disabled = off || (p.done === p.total && !further); $('back').disabled = off || (!S.reveal.past.length && !(deck && S.page));
       $('next').textContent = t(p.done === p.total && further ? 'nextPhoto' : 'next');
       $('cover').disabled = off || (!S.reveal.open.length && S.strokes.every(k => k.keep)); $('all').disabled = off || p.done === p.total;
+      $('shuffle').hidden = !!S.promptKeys || p.total < 2; $('shuffle').setAttribute('aria-pressed', L.mixed(S.masks)); paintTimer();
       $('mode').hidden = !PAIR.every(s => S.slots[s].image);
       $('pen').setAttribute('aria-pressed', S.pen); $('pen').disabled = $('covering').disabled = $('pointer').disabled = off; $('pointer').setAttribute('aria-pressed', S.pointer); $('penundo').hidden = !S.strokes.length || (!S.pen && S.strokes.every(k => k.keep)); $('penundo').disabled = off;
       $('aids').setAttribute('aria-expanded', S.tools); $('aids').setAttribute('aria-pressed', !!aid); $('aids').disabled = off;
@@ -612,7 +644,7 @@
   // Formen fürs Abdecken, Werkzeuge und Farben fürs Markieren
   function paintTools() {
     const pickers = (a, list, now, names) => list.map(k => `<button data-a="${a}" data-v="${k}" aria-pressed="${k === now}" aria-label="${t(names + k)}" title="${t(names + k)}">${icon(k)}<span>${t(names + k)}</span></button>`).join('');
-    const shapes = pickers('shape', L.SHAPES, shape, 'shape_'); $('shapes').innerHTML = shapes; const sel = S.masks.find(m => m.id === S.sel), gone = S.removed && S.removed.on === S.slots.A.image && S.removed.b === S.slots.B.image && S.removed.masks.length === S.masks.length + 1 && S.masks.every(m => S.removed.masks.some(k => k.id === m.id)), now = sel ? sel.color || 'orange' : tapeColor();
+    const shapes = pickers('shape', [...L.SHAPES, 'lines'], shape, 'shape_'); $('shapes').innerHTML = shapes; const sel = S.masks.find(m => m.id === S.sel), gone = S.removed && S.removed.after === S.masks, now = sel ? sel.color || 'orange' : tapeColor();
     const tapes = L.TAPES.map(k => `<button data-a="tape" data-v="${k}" aria-pressed="${k === now}" aria-label="${t('tape_' + k)}" style="--ink:${theme.tape(k)[0]}"></button>`).join(''); $('tapes').innerHTML = tapes;
     $('shapebar').innerHTML = (sel ? `<button id="coverdel" data-a="coverdel" data-i="bin" data-now="1">${icon('bin')}<span>${t('coverDel')}</span></button><p>${t('coverSel')}</p>` : `<div class="seg" role="group" aria-label="${t('shape')}">${shapes}</div>` + (gone ? `<button data-a="coverback" data-i="undo" data-now="1">${icon('undo')}<span>${t('undo')}</span></button>` : `<button class="extra" data-a="usetool" data-v="ocr" data-i="text" data-now="1">${icon('text')}<span>${t('ocr')}</span></button>`)) + `<div class="dots" role="group" aria-label="${t('tapeColour')}">${tapes}</div>`;
     $('inkkinds').innerHTML = pickers('inkkind', L.MARKS, ink.kind, 'mark_');
@@ -623,7 +655,7 @@
   /* Jedes Werkzeug mit einem Satz dazu. Antippen startet es, auch wenn es auf einer anderen Seite wohnt.
      where: 'class' läuft in der Stunde, 'photo' bei Zuschneiden und Schwärzen, 'mask' beim Bearbeiten der Abdeckungen */
   const TOOLBOX = [
-    ['class', 'covering', 'cover', 'covering'], ['class', 'pen', 'marker', 'marking'], ['class', 'pointer', 'laser', 'pointer'],
+    ['class', 'covering', 'cover', 'covering'], ['class', 'pen', 'marker', 'marking'], ['class', 'pointer', 'laser', 'pointer'], ['class', 'shuffle', 'shuffle', 'shuffle'], ['class', 'timer', 'clock', 'timer'],
     ['class', 'spot', 'spot', 'spot'], ['class', 'lens', 'aids', 'lens'], ['class', 'read', 'read', 'read'], ['class', 'swipe', 'swipe', 'swipe'],
     ['photo', 'crop', 'crop', 'crop'], ['photo', 'warp', 'warp', 'warp'], ['photo', 'redact', 'redact', 'redact'], ['photo', 'tone', 'tone', 'tone'],
     ['mask', 'ocr', 'text', 'ocr'], ['any', 'sheet', 'sheet', 'sheet'], ['any', 'save', 'masks', 'save']];
@@ -631,7 +663,9 @@
   function toolState([where, v]) {
     const pair = PAIR.every(s => S.slots[s].image), any = SLOTS.some(s => S.slots[s].image);
     if ((v === 'covering' && S.kind !== 'cover') || (v === 'swipe' && S.kind !== 'compare') || (S.kind === 'cloze' && ['photo', 'mask'].includes(where)) || (S.kind === 'cloze' && v === 'save')) return null;
+    if (v === 'shuffle' && S.promptKeys) return null; // feste Fragen gehören zu festen Schritten
     if (!any) return 'toolPhoto';
+    if (v === 'shuffle' && L.stepNumbers(S.masks).length < 2) return 'toolSteps';
     if (v === 'swipe' && !pair) return 'toolPair';
     if (where === 'any') return S.masks.length ? '' : 'toolCover';
     return where !== 'class' || S.screen === 'teach' || (S.kind === 'cover' && !S.template) || (S.screen === 'mask' && S.masks.length) ? '' : 'toolLesson';
@@ -781,6 +815,7 @@
       if (k[0] === 'class') {
         if (S.screen === 'clean') actions.direct(); else if (S.screen === 'mask') actions.toTeach();
         if (S.phase === 'paused') setPhase('preview');
+        if (v === 'shuffle' || v === 'timer') return actions[v]();
         if (['covering', 'pen', 'pointer'].includes(v)) { if (!S[v]) actions[v](); return; }
         S.tools = true; if (!S.aid || S.aid.kind !== v) actions.aid(b); else paint();
         return;
@@ -799,8 +834,18 @@
       else { setPref('tape', v); if (S.masks.length) toast(t('tapeNew')); }
       paint();
     },
-    coverback() { S.masks = S.removed.masks; S.removed = null; paint(); },
-    coverdel() { S.removed = { masks: S.masks, on: S.slots.A.image, b: S.slots.B.image }; S.masks = L.removeMask(S.masks, S.sel); S.sel = null; paint(); },
+    coverback() { S.masks = S.removed.before; S.removed = null; paint(); },
+    coverdel() { const before = S.masks; S.masks = L.removeMask(S.masks, S.sel); S.sel = null; keepUndo(before); paint(); },
+    shuffle() { if (L.stepNumbers(S.masks).length < 2) return; const back = L.mixed(S.masks); S.masks = back ? L.stepsBack(S.masks) : L.mix(S.masks, Math.random); S.more = false; toast(t(back ? 'shuffleOff' : 'shuffleOn')); paint(); },
+    timer() { S.more = false; paint(); $('timerdlg').showModal(); },
+    timerset(b) {
+      try { gong = gong || new (window.AudioContext || window.webkitAudioContext)(); gong.resume(); } catch (e) { gong = null; } // Ton geht nur nach einem Fingertipp auf
+      $('timerdlg').close(); setTimer({ end: Date.now() + b.dataset.v * 60000 });
+    },
+    timermore() { const left = timeLeft() + 60000; setTimer(S.timer.left > 0 ? { left } : { end: Date.now() + left }); },
+    timerhold() { setTimer(S.timer.left !== undefined ? { end: Date.now() + S.timer.left } : { left: timeLeft() }); },
+    timeroff() { $('timerdlg').close(); setTimer(null); },
+    timersound() { setPref('gong', prefs.gong === false); paint(); },
     tour() {
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
       shape = 'rect'; const m = examples.math(i18n.lang); startLesson({ kind: 'cover', tour: 0, slots: { A: { ...emptySlot(), ...m.slots.A, titleKey: '', example: true }, B: emptySlot(), C: emptySlot() } }); openTeach();
