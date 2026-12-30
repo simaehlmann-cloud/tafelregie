@@ -3,8 +3,8 @@
 (function () {
   'use strict';
   const out = {}, call = (name, args) => new Promise((ok, no) => window.cordova.exec(ok, no, 'TafelRegieDisplay', name, args));
-  const step = async (name, job) => {
-    try { const r = await Promise.race([job(), new Promise((_, no) => setTimeout(() => no(new Error('keine Antwort')), 20000))]); out[name] = r === undefined ? 'ok' : r ? 'ok ' + (r === true ? '' : r) : 'FEHLER'; } catch (e) { out[name] = 'FEHLER ' + (e && e.message || e); }
+  const step = async (name, job, limit = 20000) => {
+    try { const r = await Promise.race([job(), new Promise((_, no) => setTimeout(() => no(new Error('keine Antwort')), limit))]); out[name] = r === undefined ? 'ok' : r ? 'ok ' + (r === true ? '' : r) : 'FEHLER'; } catch (e) { out[name] = 'FEHLER ' + (e && e.message || e); }
     localStorage.setItem('selbsttest', JSON.stringify(out));
   };
   const errors = [];
@@ -12,6 +12,7 @@
   window.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
   document.addEventListener('deviceready', async () => {
     await step('Adresse', () => location.href);
+    await step('Startzeit', () => Math.round(performance.now()) + ' ms');
     await step('Oberfläche', () => document.getElementById('start').innerText.length > 100);
     await step('WebCrypto', async () => {
       const key = await crypto.subtle.importKey('raw', crypto.getRandomValues(new Uint8Array(32)), 'AES-GCM', false, ['encrypt', 'decrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
@@ -33,6 +34,17 @@
       const doc = await window.TR.pdf.open(new File([bytes], 'Test.pdf')); const page = await doc.render(1, 200); doc.close();
       return doc.pages + ' Seite, ' + page.width + ' x ' + page.height;
     });
+    // Große und kleine Schrift wie auf einem abfotografierten Blatt. Jedes Wort muss an seiner Stelle liegen.
+    await step('Text erkennen', async () => {
+      const c = window.TR.image.canvas(1200, 1600), x = c.getContext('2d'), begin = performance.now();
+      x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 1600); x.fillStyle = '#111';
+      const lines = [['Vokabeln', 64, 200], ['Hund Katze Vogel', 40, 500], ['der kleine Garten', 22, 900]];
+      for (const [text, size, y] of lines) { x.font = `${size}px Helvetica`; x.fillText(text, 100, y); }
+      const { words } = await window.TR.ocr.read(c), missing = [];
+      for (const [text, , y] of lines) for (const w of text.split(' ')) if (!words.some(k => k.text === w && Math.abs((k.rect[1] + k.rect[3]) * 1600 - y) < 25)) missing.push(w);
+      if (missing.length) throw new Error('fehlt: ' + missing.join(', ') + ' | gelesen: ' + words.map(k => k.text).join(' '));
+      return words.length + ' Wörter in ' + Math.round(performance.now() - begin) + ' ms';
+    }, 90000);
     await step('Zweitanzeige anmelden', async () => { window.TafelRegieDisplay.connect(() => {}); await call('neutral', [1]); await call('close', []); });
     await step('Skriptfehler', () => { if (errors.length) throw new Error(errors.join(' | ')); });
     await step('fertig', () => true);

@@ -24,10 +24,10 @@ APP=$(find platforms/ios/build -maxdepth 2 -name '*.app' | head -1)
 [ -n "$APP" ] || { echo "::error::Keine App gefunden."; exit 1; }
 bash tools/ios-fertig-pruefen.sh "$APP"
 KENNUNG=de.wisdompeak.zeigewerk; mkdir -p bilder; FEHLER=0
-# Wartet höchstens zwei Minuten, bis der Selbsttest in der App fertig ist. Setzt ERGEBNIS.
+# Wartet höchstens drei Minuten, bis der Selbsttest in der App fertig ist. Setzt ERGEBNIS.
 warten() {
   ERGEBNIS=""
-  for _ in $(seq 1 30); do
+  for _ in $(seq 1 45); do
     sleep 4
     ERGEBNIS=$(python3 - "$(xcrun simctl get_app_container "$ID" "$KENNUNG" data)" <<'PY'
 import pathlib, sqlite3, sys
@@ -48,7 +48,7 @@ diagnose() {
   ps -axo pid,pcpu,etime,comm | grep -E "Zeigewerk|WebKit" | grep -v grep || true
   local PID; PID=$(pgrep -nx Zeigewerk || true)
   [ -z "$PID" ] || { sample "$PID" 2 -file haenger.txt > /dev/null 2>&1 || true; sed -n '/Call graph/,/Total number/p' haenger.txt | head -60 || true; }
-  xcrun simctl spawn "$ID" log show --last 3m --style compact --predicate 'process == "Zeigewerk" OR process CONTAINS "WebKit"' 2>/dev/null | grep -iE "error|fault|fail|crash|terminat|unrespons|timeout" | tail -40 | cut -c1-300 || true
+  xcrun simctl spawn "$ID" log show --last 4m --style compact --predicate 'process == "Zeigewerk" OR process CONTAINS "WebKit"' 2>/dev/null | grep -iE "error|fault|fail|crash|terminat|unrespons|timeout" | tail -40 | cut -c1-300 || true
 }
 for ART in iPad iPhone; do
   [ "$ART" = iPad ] && ID=$IPAD || ID=$IPHONE
