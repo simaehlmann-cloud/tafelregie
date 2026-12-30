@@ -8,7 +8,7 @@ let ok = 0, bad = 0;
   async function open(w, h, ctx) {
     ctx = ctx || await browser.newContext({ viewport: { width: w, height: h }, locale: 'de-DE' }); const p = await ctx.newPage();
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
-    await p.addInitScript(() => { if (!localStorage.getItem('einstellungen')) localStorage.setItem('einstellungen', '{"tools":"all"}'); }); await p.goto(url); await p.evaluate(() => { const r = window.TR.render, c = r.classView; r.classView = (a, s) => { window.__last = s; return c(a, s); }; }); return p;
+    await p.addInitScript(() => { if (!window.name && (window.name = 'einmal')) localStorage.setItem('einstellungen', '{"tools":"all"}'); }); await p.goto(url); await p.evaluate(() => { const r = window.TR.render, c = r.classView; r.classView = (a, s) => { window.__last = s; return c(a, s); }; }); return p;
   }
   const lang = async p => { await act(p, 'settings'); await p.locator('#setbody [data-a=lang][aria-pressed=false]').click(); await p.locator('#setdlg [data-a=closedlg]').click(); };
   // Knöpfe unter „Mehr“ erst aufklappen

@@ -14,7 +14,7 @@ async function check(name, fn) { try { await fn(); ok++; console.log('ok   ' + n
     ctx.on('page', q => q.on('pageerror', e => errors.push('Klasse: ' + e.message)));
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
     ctx.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) net.push(r.url()); });
-    await p.addInitScript(() => { if (!localStorage.getItem('einstellungen')) localStorage.setItem('einstellungen', '{"tools":"all"}'); }); await p.goto(url); await p.waitForTimeout(150); return p;
+    await p.addInitScript(() => { if (!window.name && (window.name = 'einmal')) localStorage.setItem('einstellungen', '{"tools":"all"}'); }); await p.goto(url); await p.waitForTimeout(150); return p;
   }
   const shot = (p, n) => shots && p.screenshot({ path: path.join(shots, n + '.png') });
   const lang = async p => { await act(p, 'settings'); await p.locator('#setbody [data-a=lang][aria-pressed=false]').click(); await p.locator('#setdlg [data-a=closedlg]').click(); };
