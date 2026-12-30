@@ -55,6 +55,9 @@ const only = process.env.NUR || '';
     await p.waitForTimeout(50); await p.evaluate(() => window.__store.set('owned', 'Sandbox')); await p.evaluate(() => window.__store.set('none')); assert.ok(!await p.evaluate(() => window.TR.shop.owned), 'Testkauf folgt der Antwort');
   });
   check('Genehmigung während der Stunde stört nicht', { used: '3' }, async p => { await photo(p, () => tap(p, 'cover1')); await tap(p, 'pause'); const before = await toast(p); await p.evaluate(() => window.__store.set('owned')); assert.ok(await p.evaluate(() => window.TR.shop.owned)); assert.equal(await screen(p), 'teach/live'); assert.ok(!await shop(p)); assert.equal(await toast(p), before); });
+  check('Rückkehr in die App: Genehmigung wird auch ohne Meldung bemerkt', {}, async p => {
+    await p.waitForTimeout(50); await p.evaluate(() => { window.__store.state = 'owned'; }); assert.ok(!await p.evaluate(() => window.TR.shop.owned)); await p.evaluate(() => document.dispatchEvent(new Event('resume'))); await p.waitForFunction(() => window.TR.shop.owned);
+  });
   check('App Store nicht erreichbar: Hinweis, erneut abrufen, Probestunde geht', { set: { price: '!offline' } }, async p => {
     await tap(p, 'compare'); await p.waitForFunction(() => /Internet/.test(document.getElementById('pronote').textContent)); assert.ok(!await sees(p, '#probuy')); await p.evaluate(() => { window.__store.price = '1,99 €'; }); await tap(p, 'proprice'); await p.waitForFunction(() => /1,99/.test(document.getElementById('probuy').textContent)); assert.ok(await sees(p, '#probuy')); await tap(p, 'protrial'); assert.equal(await screen(p), 'clean/');
   });

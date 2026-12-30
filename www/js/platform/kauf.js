@@ -25,7 +25,9 @@
     return new Promise((ok, no) => { if (limit) setTimeout(() => no(new Error('offline')), limit); const p = window.ZeigewerkKauf; if (!p) return no(new Error('unavailable')); p[name](ok, e => no(new Error(['offline', 'unavailable', 'notallowed'].includes(e) ? e : 'failed'))); });
   };
   const job = async name => { const r = await call(name); apply(r); return r.result; };
-  if (active) ready.then(() => { if (window.ZeigewerkKauf) window.ZeigewerkKauf.watch(apply); });
+  // Beim Zurückkehren in die App erneut nachsehen, etwa nach einer Genehmigung auf einem anderen Gerät
+  const look = () => { if (window.ZeigewerkKauf) window.ZeigewerkKauf.watch(apply); };
+  if (active) { ready.then(look); document.addEventListener('resume', look); }
   window.TR.shop = {
     PRO, TRIALS, active,
     get owned() { return !!known; }, get left() { return TRIALS - used; }, get price() { return price; },

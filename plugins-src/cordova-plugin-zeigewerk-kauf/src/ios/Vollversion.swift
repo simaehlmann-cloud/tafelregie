@@ -18,7 +18,7 @@ final class Vollversion: Sendable {
     /// Läuft, bis die zurückgegebene Aufgabe abgebrochen wird.
     @discardableResult
     func listen(_ change: @escaping @MainActor @Sendable (Stand) -> Void) -> Task<Void, Never> {
-        Task.detached(priority: .utility) {
+        Task.detached {
             for await result in Transaction.updates {
                 guard case .verified(let transaction) = result, transaction.productID == Self.kennung else { continue }
                 await transaction.finish()

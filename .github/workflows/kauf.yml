@@ -35,4 +35,4 @@ jobs:
           ")
           [ -n "$ID" ] || { echo '::error::Kein passender Simulator.'; exit 1; }
           set -o pipefail
-          xcodebuild test -project KaufProbe.xcodeproj -scheme KaufProbe -destination "id=$ID" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error|warning: .*Vollversion|Test Case|Executed|XCTAssert|FAILED|SUCCEEDED"
+          xcodebuild test -project KaufProbe.xcodeproj -scheme KaufProbe -destination "id=$ID" -test-iterations 6 CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error|warning: .*Vollversion|Test Case|Executed|XCTAssert|FAILED|SUCCEEDED"

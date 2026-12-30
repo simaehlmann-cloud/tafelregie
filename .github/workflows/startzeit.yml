@@ -15,8 +15,7 @@ permissions:
 
 jobs:
   messen:
-    strategy: { fail-fast: false, matrix: { mac: [macos-26, xcode-27] } }
-    runs-on: ${{ matrix.mac }}
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5

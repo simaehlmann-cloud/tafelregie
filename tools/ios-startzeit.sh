@@ -20,6 +20,8 @@ import json, sys
 g = [d for r, l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('iPhone') and 'Duo' not in d['name']]
 print(g[-1]['udid'])")
 xcrun simctl boot "$ID" || true; xcrun simctl bootstatus "$ID" -b > /dev/null
+# Direkt nach Bau und Start ist der Mac überlastet. Erst messen, wenn er zur Ruhe kommt, höchstens zehn Minuten warten.
+for _ in $(seq 1 60); do [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -gt 25 ] || break; sleep 10; done; uptime
 echo "Reihe: Variante, Sekunden bis bereit, dann in ms: Seite geladen, aufgebaut, bereit"
 for N in 1 2 3 4 5 6; do for V in alt mit ohne; do
   xcrun simctl uninstall "$ID" $KENNUNG || true; xcrun simctl install "$ID" "/tmp/$V.app"; A=$(date +%s); xcrun simctl launch "$ID" $KENNUNG > /dev/null
