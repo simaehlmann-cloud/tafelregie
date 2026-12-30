@@ -29,3 +29,13 @@ test('Markierungen: prüfen und mitdrehen', () => {
 test('Langes Umfahren bleibt klein genug zum Speichern', () => { const pts = Array.from({ length: 6000 }, (_, i) => [0.5 + (0.1 + (i % 40) / 130) * Math.cos(i / 90), 0.5 + (0.1 + (i % 40) / 130) * Math.sin(i / 90)]), k = L.drawn('free', pts, 1); assert.ok(k.pts.length <= 300 && L.goodShape(k)); });
 
 test('Eine Textzeile auf einem ganzen Blatt lässt sich verdecken', () => { const r = L.addMask([], 'A', [0.1, 0.4, 0.06, 0.009], { color: 'blue' }); assert.ok(r.id); assert.equal(r.masks[0].color, 'blue'); assert.ok(V.read(JSON.parse(JSON.stringify(V.make(r.masks, false)))).masks[0].color === 'blue'); });
+
+const page = (lines, n, extra = {}) => Array.from({ length: n }, (_, i) => extra[i] || (lines.some(([a, b]) => i >= a && i < b) ? 0.2 : 0));
+test('Spalte: eine Grenze zwischen je zwei Zeilen, lückenlos', () => { const at = L.rows(page([[10, 30], [50, 70], [90, 110]], 120)); assert.deepEqual(at.map(v => Math.round(v * 120)), [0, 40, 80, 120]); });
+test('Spalte: Tabellenlinien, Umlautpunkte und Staub zählen nicht als Zeile', () => { const at = L.rows(page([[10, 13], [15, 32], [60, 80], [99, 100]], 120, { 45: 1, 46: 1 })); assert.equal(at.length, 3); assert.ok(at[1] * 120 > 32 && at[1] * 120 < 60); });
+test('Spalte: ohne zwei Zeilen keine Teilung', () => { assert.equal(L.rows(page([], 100)), null); assert.equal(L.rows(page([[10, 30]], 100)), null); });
+test('Mischen: andere Reihenfolge, Paare bleiben zusammen, Rückweg stellt alles her', () => {
+  const base = [1, 2, 3, 4, 2].map((step, i) => ({ id: 'm' + i, slot: 'A', rect: [0, i / 10, 0.1, 0.05], step }));
+  for (let k = 0; k < 50; k++) { let m = L.mix(base, Math.random); assert.ok(m.some((q, i) => q.step !== base[i].step)); assert.equal(m[1].step, m[4].step); assert.deepEqual(L.stepNumbers(m), [1, 2, 3, 4]); m = L.mix(m, Math.random); assert.deepEqual(L.stepsBack(m), base); }
+  const more = L.addMask(L.mix(base, Math.random), 'A', [0.5, 0.5, 0.1, 0.1]).masks; assert.equal(L.stepsBack(more)[5].step, 5); assert.ok(!L.mixed(L.stepsBack(more))); assert.equal(L.mix(base.slice(0, 1), Math.random).length, 1);
+});

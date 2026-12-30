@@ -166,13 +166,33 @@
   const removeMask = (masks, id) => compact(masks.filter(m => m.id !== id));
   const setRect = (masks, id, rect) => masks.map(m => m.id === id ? { ...m, rect } : m);
   function setStep(masks, id, step) {
-    return compact(masks.map(m => m.id === id ? { ...m, step } : m));
+    return compact(masks.map(fixed).map(m => m.id === id ? { ...m, step } : m));
   }
   // Schritt mit seinem Nachbarn tauschen
+  /* Zeilen einer Spalte. ink: Anteil dunkler Punkte je Pixelreihe. Ergebnis: Grenzen von 0 bis 1, lückenlos, damit nie ein Rest frei bleibt.
+     Waagerechte Tabellenlinien zählen nicht als Schrift. Punkte und Umlautzeichen gehören zur nächsten Zeile. null, wenn es keine zwei Zeilen gibt. */
+  function rows(ink) {
+    const n = ink.length, text = ink.map(v => v > 0.6 ? 0 : v), top = [...text].sort((a, b) => b - a)[Math.floor(n * 0.03)] || 0, min = Math.max(0.006, top * 0.12); let runs = [];
+    text.forEach((v, i) => { if (v < min) return; const r = runs[runs.length - 1]; if (r && i - r[1] <= 1) r[1] = i; else runs.push([i, i]); });
+    runs = runs.filter(r => r[1] - r[0] > 0); if (runs.length < 2) return null;
+    const sizes = runs.map(r => r[1] - r[0] + 1).sort((a, b) => a - b), usual = sizes[Math.floor(sizes.length * 0.7)], out = [];
+    // Kleine Stücke an die nächste Zeile hängen, wenn sie dicht dabei liegen
+    for (const r of runs) { const p = out[out.length - 1], small = k => k[1] - k[0] + 1 < usual * 0.45; if (p && r[0] - p[1] < usual * 0.45 && (small(p) || small(r))) p[1] = r[1]; else out.push([...r]); }
+    const lines = out.filter(r => r[1] - r[0] + 1 >= usual * 0.35); if (lines.length < 2 || lines.length > 60) return null;
+    return [0, ...lines.slice(1).map((r, i) => (lines[i][1] + r[0] + 1) / 2 / n), 1];
+  }
+  // Schritte mischen. was merkt sich den alten Platz, stepsBack stellt ihn wieder her. Stellen mit gleichem Schritt bleiben zusammen.
+  function mix(masks, random) {
+    const nums = stepNumbers(masks), to = [...nums]; if (nums.length < 2) return masks;
+    do for (let i = to.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [to[i], to[j]] = [to[j], to[i]]; } while (to.every((v, i) => v === nums[i]));
+    return masks.map(m => ({ ...m, was: m.was === undefined ? m.step : m.was, step: to[nums.indexOf(m.step)] }));
+  }
+  const mixed = masks => masks.some(m => m.was !== undefined), fixed = ({ was, ...m }) => m;
+  const stepsBack = masks => compact(masks.map(m => fixed({ ...m, step: m.was === undefined ? 1e6 + m.step : m.was })));
   function moveStep(masks, step, dir) {
     const to = step + dir, n = stepNumbers(masks).length;
     if (to < 1 || to > n) return masks;
-    return masks.map(m => m.step === step ? { ...m, step: to } : m.step === to ? { ...m, step } : m);
+    return masks.map(fixed).map(m => m.step === step ? { ...m, step: to } : m.step === to ? { ...m, step } : m);
   }
   const rotateMasks = (masks, slot) => masks.map(m => m.slot === slot ? { ...m, rect: rotateRect(m.rect), ...(m.pts ? { pts: m.pts.map(([a, b]) => [1 - b, a]) } : {}) } : m);
   function cropMasks(masks, slot, crop) {
@@ -251,7 +271,7 @@
   }
   const panView = (v, dx, dy, p) => clampView({ scale: v.scale, cx: v.cx - dx / p.image[2], cy: v.cy - dy / p.image[3] });
 
-  const api = { TAPES, setColor, SHAPES, MARKS, INKS, outline, clip, freeform, drawn, covers, anchor, shapeOnly, goodShape, twoPoint, mapMarks, goodMark, clamp, rectFromPoints, bigEnough, moveRect, rotateRect, cropRect, contains, stepNumbers, compact, suggestStep,
+  const api = { rows, mix, mixed, stepsBack, TAPES, setColor, SHAPES, MARKS, INKS, outline, clip, freeform, drawn, covers, anchor, shapeOnly, goodShape, twoPoint, mapMarks, goodMark, clamp, rectFromPoints, bigEnough, moveRect, rotateRect, cropRect, contains, stepNumbers, compact, suggestStep,
     addMask, removeMask, setRect, setStep, moveStep, rotateMasks, cropMasks, quadMap, goodQuad, warpRect, warpMasks, insetQuad, closed, isOpen, nextIds, next, back, tap,
     toggleStep, coverAll, revealAll, progress, clampView, along, zoomView, panView, tight };
   root.TR = root.TR || {};
