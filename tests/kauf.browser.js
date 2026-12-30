@@ -70,6 +70,13 @@ const only = process.env.NUR || '';
   for (const [n, w, h, en] of [['handy', 390, 844], ['klein', 320, 568], ['quer', 740, 360], ['ipad', 1032, 1376], ['handy-en', 390, 844, true]]) check('Kaufansicht passt: ' + n, { w, h, en }, async p => {
     await p.screenshot({ path: `${out}/start-${n}.png` }); await tap(p, 'shop'); await p.waitForFunction(() => /1,99/.test(document.getElementById('probuy').textContent)); const d = await p.evaluate(() => { const d = document.getElementById('prodlg'), r = d.getBoundingClientRect(); return { x: d.scrollWidth - d.clientWidth, t: r.top, b: innerHeight - r.bottom }; }); assert.ok(d.x <= 0 && d.t >= 0 && d.b >= 0, JSON.stringify(d)); assert.ok(!/pro[A-Z_]/.test(await p.locator('#prodlg').innerText())); await p.screenshot({ path: `${out}/kauf-${n}.png` });
   });
+  // Randabstände wie auf einem iPhone mit Dynamic Island: kein Fenster ragt hinein
+  for (const [n, w, h, i] of [['hoch', 402, 874, { top: 62, bottom: 34, left: 0, right: 0 }], ['quer', 874, 402, { top: 0, bottom: 21, left: 62, right: 62 }]]) check('Fenster im sicheren Bereich: ' + n, { w, h }, async p => {
+    await (await p.context().newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: i }); await p.waitForTimeout(100);
+    const fits = async id => { const r = await p.evaluate(id => { const d = document.getElementById(id), r = d.getBoundingClientRect(); return [d.open, r.top, innerHeight - r.bottom, r.left, innerWidth - r.right]; }, id); assert.ok(r[0] && r[1] >= i.top && r[2] >= i.bottom && r[3] >= i.left && r[4] >= i.right, id + ' ' + r); await p.screenshot({ path: `${out}/rand-${n}-${id}.png` }); };
+    await tap(p, 'shop'); await fits('prodlg'); await tap(p, 'closedlg'); await tap(p, 'settings'); await fits('setdlg'); await p.locator('#setdlg > .stack [data-a=closedlg]').click(); await p.locator('.links [data-v=help]').click(); await fits('textdlg'); await p.locator('#textdlg [data-a=closedlg]').click();
+    await tap(p, 'demo'); await tap(p, 'more'); await tap(p, 'toolbox'); await fits('tooldlg'); await p.locator('#tooldlg [data-a=closedlg]').click(); await tap(p, 'more'); await tap(p, 'sheet'); await fits('sheetdlg');
+  });
   await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await jobs.shift()(); }));
   await b.close(); if (errors.length) { bad++; console.log('FEHLER Skriptfehler: ' + errors.join(' | ')); }
   console.log(`${ok} bestanden, ${bad} fehlgeschlagen. Bilder: ${out}`); process.exit(bad ? 1 : 0);
