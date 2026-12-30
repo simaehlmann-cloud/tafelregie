@@ -177,7 +177,9 @@
     runs = runs.filter(r => r[1] - r[0] > 0); if (runs.length < 2) return null;
     const sizes = runs.map(r => r[1] - r[0] + 1).sort((a, b) => a - b), usual = sizes[Math.floor(sizes.length * 0.7)], out = [];
     // Kleine Stücke an die nächste Zeile hängen, wenn sie dicht dabei liegen
-    for (const r of runs) { const p = out[out.length - 1], small = k => k[1] - k[0] + 1 < usual * 0.45; if (p && r[0] - p[1] < usual * 0.45 && (small(p) || small(r))) p[1] = r[1]; else out.push([...r]); }
+    // Auch „l’escalier“ ist eine Zeile: Zwischen Oberlängen und Rest wird die Schrift kurz dünn, reißt aber nicht ab
+    const thin = (p, r) => r[0] - p[1] <= usual * 0.2 + 1 && r[1] - p[0] + 1 <= usual * 1.8 && text.slice(p[1] + 1, r[0]).every(v => v > min * 0.4);
+    for (const r of runs) { const p = out[out.length - 1], small = k => k[1] - k[0] + 1 < usual * 0.45; if (p && (thin(p, r) || (r[0] - p[1] < usual * 0.45 && (small(p) || small(r))))) p[1] = r[1]; else out.push([...r]); }
     const lines = out.filter(r => r[1] - r[0] + 1 >= usual * 0.35); if (lines.length < 2 || lines.length > 60) return null;
     return [0, ...lines.slice(1).map((r, i) => (lines[i][1] + r[0] + 1) / 2 / n), 1];
   }

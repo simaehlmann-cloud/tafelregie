@@ -91,3 +91,11 @@ test('Oberflächentexte: gleiche Schlüssel in Deutsch und Englisch', () => {
   global.window = global.window || globalThis; const assert = require('node:assert/strict'), src = require('fs').readFileSync(__dirname + '/../www/js/core/i18n.js', 'utf8');
   const w = { TR: {} }; new Function('window', 'navigator', 'localStorage', src)(w, { language: 'de', languages: ['de'] }, { getItem: () => null, setItem() {} }); const { de, en } = w.TR.i18n.table; assert.deepEqual(Object.keys(de).sort(), Object.keys(en).sort());
 });
+
+test('Spalte: Zeile mit wenigen Oberlängen wie „l’escalier“ bleibt ganz', () => {
+  const ink = [], put = (n, v) => { for (let i = 0; i < n; i++) ink.push(v); };
+  for (let k = 0; k < 7; k++) { put(12, 0); if (k === 2) { put(7, 0.025); put(2, 0.015); put(18, 0.12); } else put(27, 0.1); }
+  assert.equal(L.rows(ink).length, 8);
+  // Zwei echte, eng stehende Zeilen bleiben zwei
+  const tight = []; for (let k = 0; k < 5; k++) { for (let i = 0; i < 20; i++) tight.push(0.1); tight.push(0.008, 0.008); } assert.equal(L.rows(tight).length, 6);
+});
