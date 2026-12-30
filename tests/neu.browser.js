@@ -1,12 +1,12 @@
 // Gerade ziehen, Kontrast, Texterkennung, Hilfen, Schieber, dritter Weg: node tests/neu.browser.js [Ordner]
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), assert = require('node:assert/strict');
-const url = 'file://' + path.join(__dirname, '../www/index.html'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'neu-')); fs.mkdirSync(out, { recursive: true });
+const url = require('./server'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'neu-')); fs.mkdirSync(out, { recursive: true });
 let ok = 0, bad = 0;
 (async () => {
   const b = await chromium.launch(), errors = [], net = [];
   async function open(w, h) {
     const c = await b.newContext({ viewport: { width: w, height: h }, locale: 'de-DE', hasTouch: true }), p = await c.newPage();
-    p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text())); c.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) net.push(r.url()); });
+    p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text())); c.on('request', r => { if (!/^(data|blob):/.test(r.url()) && new URL(r.url()).origin !== new URL(url).origin) net.push(r.url()); });
     await p.addInitScript(() => { if (!window.name && (window.name = 'einmal')) localStorage.setItem('einstellungen', '{"tools":"all"}'); }); await p.goto(url); await p.evaluate(() => { const T = window.TR, f = T.render.classView; T.render.classView = (a, s) => { const o = f(a, s); if (a.id === 'stage') window.__p = { o, s, a, d: a.width / a.clientWidth }; return o; }; const bake = T.image.bake; window.__src = []; T.image.bake = (s, ...r) => { window.__src.push(s); return bake(s, ...r); }; });
     return p;
   }

@@ -2,7 +2,9 @@
 
 Intern heißen Plugin, Datenbank und Schlüsselbund-Eintrag weiter „tafelregie“, damit gespeicherte Stunden Updates überstehen. Die Android-Kennung ist seit 1.0.0 `de.wisdompeak.zeigewerk`. Die früheren Android-Fassungen (`de.wisdompeak.tafelregie.prototyp`) sind eine andere App und werden nicht aktualisiert.
 
-Stand: 30. Dezember 2026, Version 1.2.1. Umfang von Etappe A, dazu aus Etappe B der PDF-Import, Arbeitsblatt und Lösung als PDF, die Wortbank, gespeicherte Stunden, Texterkennung und alle fünf Fachbeispiele. Außerdem: gerade ziehen, Kontrast, Laserpunkt, Fokuslicht, Lupe, Lesefenster, Vorher/Nachher-Schieber und dritter Lösungsweg. Etappe A: zwei Lösungen vergleichen, ein Bild verdecken, Lückentext mit manuellen Lücken, zuschneiden, dauerhaft schwärzen, Masken koppeln, aufdecken, Stift, bildfreie Schablone, Mathe- und Deutschszene, technischer Versuch zur getrennten Ausgabe. Oberfläche Deutsch und Englisch, hell und dunkel. Fotos und Texte werden nicht übertragen und nur gespeichert, wenn die Lehrkraft „Speichern“ wählt.
+Stand: 30. Dezember 2026, Version 1.3.0. Umfang von Etappe A, dazu aus Etappe B der PDF-Import, Arbeitsblatt und Lösung als PDF, die Wortbank, gespeicherte Stunden, Texterkennung und alle fünf Fachbeispiele. Außerdem: gerade ziehen, Kontrast, Laserpunkt, Fokuslicht, Lupe, Lesefenster, Vorher/Nachher-Schieber und dritter Lösungsweg. Etappe A: zwei Lösungen vergleichen, ein Bild verdecken, Lückentext mit manuellen Lücken, zuschneiden, dauerhaft schwärzen, Masken koppeln, aufdecken, Stift, bildfreie Schablone, Mathe- und Deutschszene, technischer Versuch zur getrennten Ausgabe. Oberfläche Deutsch und Englisch, hell und dunkel. Fotos und Texte werden nicht übertragen und nur gespeichert, wenn die Lehrkraft „Speichern“ wählt.
+
+Neu in 1.3.0: Kauf der Vollversion auf iPhone und iPad mit drei Probestunden, siehe `docs/kauf.md`. Der Timer wird nicht mehr vom Bild verdeckt, Fenster bleiben im sicheren Bereich.
 
 Neu in 1.2.1: Vor der Texterkennung übermalt `ocr.ornaments` Zierränder, Punktreihen, Rahmen und Tabellenlinien in der Kopie für Tesseract.
 
@@ -108,7 +110,7 @@ Entwurf „Tafel“: Tafelgrün mit apricotfarbenen Klebestreifen. Alle Farben s
 
 ## Noch nicht enthalten
 
-Aus Etappe B: Kauf. Die Rechtstexte sind eingebaut, aber nicht juristisch geprüft. Aus Etappe C: Bildfolgen.
+Die Rechtstexte sind eingebaut, aber nicht juristisch geprüft. Aus Etappe C: Bildfolgen.
 
 ## Offene Risiken
 

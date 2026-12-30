@@ -1,6 +1,6 @@
 // Laserpunkt, auch auf dem Klassenbildschirm: node tests/laser.browser.js [Ordner]
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), assert = require('node:assert/strict');
-const url = 'file://' + path.join(__dirname, '../www/index.html'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'laser-')); fs.mkdirSync(out, { recursive: true });
+const url = require('./server'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'laser-')); fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch(), errors = [];
   for (const [name, w, h] of [['tablet', 1100, 780], ['handy', 393, 780]]) {

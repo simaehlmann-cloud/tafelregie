@@ -1,7 +1,7 @@
 // Bedientest im Browser, ohne Server: node tests/bedienung.browser.js [Ordner für Bildschirmfotos]
 const { chromium } = require('playwright');
 const path = require('path'), assert = require('node:assert/strict');
-const url = 'file://' + path.join(__dirname, '../www/index.html'), shots = process.argv[2];
+const url = require('./server'), shots = process.argv[2];
 let ok = 0, bad = 0;
 async function check(name, fn) { try { await fn(); ok++; console.log('ok   ' + name); } catch (e) { bad++; console.log('FEHLER ' + name + '\n   ' + e.message.split('\n').slice(0, 6).join('\n   ')); } }
 
@@ -13,7 +13,7 @@ async function check(name, fn) { try { await fn(); ok++; console.log('ok   ' + n
     const p = await ctx.newPage();
     ctx.on('page', q => q.on('pageerror', e => errors.push('Klasse: ' + e.message)));
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
-    ctx.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) net.push(r.url()); });
+    ctx.on('request', r => { if (!/^(data|blob):/.test(r.url()) && new URL(r.url()).origin !== new URL(url).origin) net.push(r.url()); });
     await p.addInitScript(() => { if (!window.name && (window.name = 'einmal')) localStorage.setItem('einstellungen', '{"tools":"all"}'); }); await p.goto(url); await p.waitForTimeout(150); return p;
   }
   const shot = (p, n) => shots && p.screenshot({ path: path.join(shots, n + '.png') });

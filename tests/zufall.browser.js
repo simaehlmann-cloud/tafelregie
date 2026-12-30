@@ -1,6 +1,6 @@
 // Zufallsbedienung: tausende Taps, Gesten und Knöpfe. Unter jeder Abdeckung liegt Magenta, das nie sichtbar werden darf: node tests/zufall.browser.js [Startwert] [Sekunden]
 const { chromium } = require('playwright'), path = require('path'), assert = require('node:assert/strict');
-const url = 'file://' + path.join(__dirname, '../www/index.html'), seed0 = +process.argv[2] || 1, secs = +process.argv[3] || 40;
+const url = require('./server'), seed0 = +process.argv[2] || 1, secs = +process.argv[3] || 40;
 (async () => {
   const b = await chromium.launch(); let bad = 0, total = 0, seen = 0;
   await Promise.all([[1100, 780], [393, 780], [780, 390], [820, 1180]].map(async ([w, h], n) => {

@@ -1,6 +1,6 @@
 // Ein Foto als normaler Start, Abdecken in der Stunde, Einstellungen und Rechtstexte: node tests/start.browser.js [Ordner]
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), assert = require('node:assert/strict');
-const url = 'file://' + path.join(__dirname, '../www/index.html'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'start-')); fs.mkdirSync(out, { recursive: true });
+const url = require('./server'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'start-')); fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch(), errors = []; let ok = 0, bad = 0; const BLUE = /^0,0,25[45]$/;
   // Knöpfe unter „Mehr“ erst aufklappen

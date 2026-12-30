@@ -1,7 +1,7 @@
 // Gespeicherte Stunden und die drei weiteren Beispiele: node tests/stunden.browser.js [Ordner für Bildschirmfotos]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), os = require('os'), assert = require('node:assert/strict');
-const url = 'file://' + path.join(__dirname, '../www/index.html'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'tafel-')); fs.mkdirSync(out, { recursive: true });
+const url = require('./server'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'tafel-')); fs.mkdirSync(out, { recursive: true });
 let ok = 0, bad = 0;
 (async () => {
   const browser = await chromium.launch(), errors = [];
@@ -50,7 +50,7 @@ let ok = 0, bad = 0;
     async 'Alte unverschlüsselte Stunde wird umgestellt und lässt sich öffnen'() {
       const ctx = await browser.newContext({ viewport: { width: 1100, height: 780 }, locale: 'de-DE' });
       // Datenbank anlegen, wie es 0.2.3 tat, bevor die App startet
-      const z = await ctx.newPage(); await z.goto('file://' + path.join(__dirname, '../www/vendor/andika/LICENSE.txt'));
+      const z = await ctx.newPage(); await z.goto(new URL('vendor/andika/LICENSE.txt', url).href);
       await z.evaluate(() => new Promise((ok, no) => { const r = indexedDB.open('tafelregie', 1); r.onupgradeneeded = () => r.result.createObjectStore('stunden', { keyPath: 'id' }); r.onerror = no;
         r.onsuccess = () => { const x = r.result.transaction('stunden', 'readwrite'); x.objectStore('stunden').put({ id: '17', version: 1, time: 17, name: 'Altbestand', kind: 'cloze', slots: {}, masks: [{ slot: 'A', rect: [0.1, 0.1, 0.2, 0.1], step: 1 }], text: 'Rot und blau.', gaps: [{ from: 0, to: 3 }], question: null, promptKeys: null, staggered: false, bank: false }); x.oncomplete = () => { r.result.close(); ok(); }; }; }));
       const p = await open(0, 0, ctx); await p.waitForSelector('#lessons button'); assert.equal(await p.locator('#lessons button').first().textContent(), 'Altbestand');

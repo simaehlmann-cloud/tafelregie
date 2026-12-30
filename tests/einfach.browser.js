@@ -1,6 +1,6 @@
 // Einfache Ansicht und Einführung, wie sie Neulinge beim ersten Start sehen: node tests/einfach.browser.js [Ordner]
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), assert = require('node:assert/strict');
-const url = 'file://' + path.join(__dirname, '../www/index.html'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'einfach-')); fs.mkdirSync(out, { recursive: true });
+const url = require('./server'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'einfach-')); fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch(); let ok = 0, bad = 0;
   const vis = (p, q) => p.locator(q).first().isVisible(), act = (p, a, v) => p.locator(`[data-a=${a}]${v === undefined ? '' : `[data-v="${v}"]`}:visible`).first().click(), text = p => p.locator('#coachtext').textContent();

@@ -1,6 +1,6 @@
 // Kostenlos, Probestunden, Kauf und Wiederherstellen mit nachgebildetem App Store: node tests/kauf.browser.js [Ordner]
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), assert = require('node:assert/strict');
-const url = 'file://' + path.join(__dirname, '../www/index.html'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'kauf-')); fs.mkdirSync(out, { recursive: true });
+const url = require('./server'), out = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'kauf-')); fs.mkdirSync(out, { recursive: true });
 // Nur Prüfungen, deren Name NUR enthält
 const only = process.env.NUR || '';
 (async () => {
