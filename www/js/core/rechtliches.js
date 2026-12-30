@@ -3,7 +3,7 @@
    Ändert sich eine Funktion, muss die Datenschutzerklärung hier mitgeändert werden. */
 (function () {
   'use strict';
-  const VERSION = '1.2.0', MAIL = 'smaehlmann.appdev@gmail.com';
+  const VERSION = '1.2.1', MAIL = 'smaehlmann.appdev@gmail.com';
   const owner = (inh, land) => `Wisdompeak Apps\n${inh}: Simon Mählmann\nOderstraße 13\n28844 Weyhe\n${land}`;
   const imprint = {
     de: [
@@ -87,7 +87,7 @@
       ['Markieren', ['„Markieren“ bietet Textmarker, Farbfläche, Einkreisen, Pfeil und Stift in fünf Farben. Für feine Striche zoome vorher hinein.', 'Was du in der Vorschau zeichnest, bleibt erhalten, liegt unter den Abdeckungen und wird mit der Stunde gespeichert. Was du nach „Zeigen“ zeichnest, verschwindet mit „Neu verdecken“ und am Ende der Stunde.',
         'Im Unterricht: Wortarten in Farben hervorheben und erst abdecken, dann prüfen. Oder in der Stunde einkreisen, was die Klasse nennt.']],
       ['Zufällige Reihenfolge', ['Unter „Mehr“ mischt „Zufällige Reihenfolge“ die Schritte. „Nächster Schritt“ öffnet die Abdeckungen dann in zufälliger Folge. Noch einmal antippen stellt die alte Reihenfolge wieder her.', 'Im Unterricht: Vokabeln abfragen, ohne dass die Klasse weiß, welche Zeile als Nächstes kommt.']],
-      ['Timer', ['„Timer“ steht unter „Hilfen“ und bei „Alle Werkzeuge“. Wähle die Minuten, dann läuft die Zeit oben rechts im Bild. Du kannst sie anhalten, um eine Minute verlängern oder ausblenden. Der Ton am Ende lässt sich abschalten. Bei „Pause“ und beim Blättern läuft die Zeit weiter.', 'Im Unterricht: Arbeitsauftrag und Restzeit für eine Partnerarbeit gleichzeitig zeigen.']],
+      ['Timer', ['„Timer“ steht unter „Hilfen“ und bei „Alle Werkzeuge“. Wähle die Minuten, dann läuft die Zeit oben rechts im Bild. Du kannst sie anhalten, um eine Minute verlängern oder ausblenden. Der Ton am Ende lässt sich abschalten. Bleibt er aus, prüfe Lautstärke und Stummschaltung deines Geräts. Bei „Pause“ und beim Blättern läuft die Zeit weiter.', 'Im Unterricht: Arbeitsauftrag und Restzeit für eine Partnerarbeit gleichzeitig zeigen.']],
       ['Laserpunkt', ['Halte den Finger auf dem Bild oder schalte „Laser“ ein. Der Punkt liegt ein Stück über dem Finger, damit du ihn siehst.', 'Im Unterricht: In einem Diagramm oder auf einer Karte zeigen, worüber ihr gerade sprecht, ohne etwas ins Bild zu zeichnen.']],
       ['Fokuslicht, Lupe und Lesefenster', ['Alle drei stehen in der Stunde unter „Hilfen“. Das Fokuslicht lässt eine Stelle hell und dunkelt den Rest ab. Die Lupe vergrößert eine Stelle. Das Lesefenster gibt einen Text zeilenweise frei. Verschieben kannst du sie mit dem Finger.',
         'Im Unterricht: Fokuslicht bei einer vollen Seite mit vielen Aufgaben, Lupe für Achsen und kleine Beschriftungen, Lesefenster zum gemeinsamen Lesen.']],
@@ -119,7 +119,7 @@
       ['Highlighting', ['“Highlight” offers highlighter, colour box, circle, arrow and pen in five colours. Zoom in first for fine lines.', 'What you draw in the preview stays, lies underneath the covers and is saved with the lesson. What you draw after “Show” disappears with “Cover again” and at the end of the lesson.',
         'In class: Highlight parts of speech in colours, cover them first and check later. Or circle what the class suggests during the lesson.']],
       ['Random order', ['Under “More”, “Random order” shuffles the steps. “Next step” then opens the covers in random order. Tap it again to restore the old order.', 'In class: Quiz vocabulary without the class knowing which line comes next.']],
-      ['Timer', ['“Timer” is under “Tools” in the lesson bar and in “All tools”. Choose the minutes and the time runs at the top right of the picture. You can hold it, add a minute or hide it. The sound at the end can be switched off. The time keeps running during “Pause” and when you turn the page.', 'In class: Show the task and the remaining time for pair work at the same time.']],
+      ['Timer', ['“Timer” is under “Tools” in the lesson bar and in “All tools”. Choose the minutes and the time runs at the top right of the picture. You can hold it, add a minute or hide it. The sound at the end can be switched off. If you do not hear it, check your device’s volume and silent switch. The time keeps running during “Pause” and when you turn the page.', 'In class: Show the task and the remaining time for pair work at the same time.']],
       ['Laser dot', ['Hold your finger on the picture or switch on “Laser”. The dot appears a little above your finger so that you can see it.', 'In class: Point out what you are talking about in a graph or on a map without drawing on the picture.']],
       ['Spotlight, magnifier and reading window', ['All three are under “Tools” during the lesson. The spotlight keeps one area bright and darkens the rest. The magnifier enlarges one area. The reading window releases a text line by line. Move them with your finger.',
         'In class: Spotlight for a full page with many tasks, magnifier for axes and small labels, reading window for reading together.']],

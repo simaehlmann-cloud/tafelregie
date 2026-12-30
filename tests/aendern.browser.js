@@ -34,7 +34,7 @@ const url = 'file://' + path.join(__dirname, '../www/index.html'), out = process
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     },
     async 'Text erkennen: ganzes Arbeitsblatt, jedes Wort antippbar, keine Zeichnungen'(p, n) {
-      await act(p, 'cover1'); const png=Buffer.from(await p.evaluate(()=>{const c=document.createElement('canvas');c.width=1400;c.height=1000;const x=c.getContext('2d');x.fillStyle='#eee';x.fillRect(0,0,1400,1000);x.strokeStyle=x.fillStyle='#222';x.font='20px sans-serif';for(let i=20;i<1380;i+=16){x.fillText('★',i,24);x.fillText('★',i,990)}for(let i=40;i<980;i+=16){x.fillText('★',8,i);x.fillText('★',1375,i)}
+      await act(p, 'cover1'); const png=Buffer.from(await p.evaluate(()=>{const c=document.createElement('canvas');c.width=1400;c.height=1000;const x=c.getContext('2d');x.fillStyle='#eee';x.fillRect(0,0,1400,1000);x.strokeStyle=x.fillStyle='#222';const star=(a,b)=>{x.beginPath();for(let k=0;k<10;k++){const r=k%2?4:9,w=k*Math.PI/5-Math.PI/2;x.lineTo(a+r*Math.cos(w),b+r*Math.sin(w))}x.fill()};for(let i=20;i<1390;i+=18){star(i,16);star(i,984)}for(let i=36;i<975;i+=18){star(14,i);star(1386,i)}
 x.font='bold 34px sans-serif';x.fillText('Schiffe versenken im',130,90);x.fillText('Koordinatensystem',130,130);x.font='17px sans-serif';['Die sieben eigenen Schiffe müssen vor Spielbeginn so eingesetzt','werden, dass sie sich weder waagerecht noch senkrecht berühren.','Sind alle Schiffe eingesetzt, kann die Seeschlacht beginnen.','Auf ein bestimmtes Feld feuerst du, indem du zunächst die an der','waagerechten Achse angebrachte Zahl nennst.'].forEach((s,i)=>x.fillText(s,60,190+i*24));
 const ship=(a,b,s)=>{x.save();x.translate(a,b);x.scale(s,s);x.beginPath();x.moveTo(0,40);x.lineTo(60,40);x.lineTo(50,55);x.lineTo(10,55);x.fill();for(const m of[12,28,44]){x.beginPath();x.moveTo(m,40);x.lineTo(m,0);x.moveTo(m,4);x.lineTo(m+12,16);x.lineTo(m,20);x.moveTo(m,22);x.lineTo(m+13,34);x.lineTo(m,36);x.stroke()}x.restore()};ship(60,55,1);ship(80,500,1.4);ship(80,620,1.8);ship(300,500,1.2);ship(1250,300,1);ship(1250,500,1.3);
 for(const[a,b,n]of[[200,520,3],[200,660,4],[420,520,2],[1240,380,3],[1240,590,4]])for(let i=0;i<n;i++)x.strokeRect(a+i*26,b,26,26);
@@ -47,6 +47,17 @@ x.font='13px sans-serif';for(const oy of[80,520]){for(let i=0;i<14;i++){x.stroke
       if (b.height > 200) { let c = 0; for (const r of rows) { await p.mouse.click(...xy(r.rect)); assert.equal(await p.evaluate(() => +(document.getElementById('hint').textContent.match(/(\d+) Schritt/) || [0, 0])[1]), ++c, r.text); }
         await p.mouse.click(...xy(rows[0].rect)); assert.ok(await p.locator('#selbar').isVisible()); await size(); await p.mouse.click(...xy(w.find(q => /Koord/.test(q.text)).rect)); await p.screenshot({ path: `${out}/${n}-verdeckt.png` }); await act(p, 'ocrtext'); assert.ok(await p.locator('#gapdlg').isVisible()); await p.locator('#gapdlg [data-a=closedlg]').click(); await act(p, 'toTeach'); const m = (await scene(p)).masks; assert.equal(m.length, 6); near(m[2].rect, rows[2].rect, 0.001);
         await act(p, 'edit'); await act(p, 'ocrtext'); await act(p, 'gapsgo'); assert.match(await p.inputValue('#text'), /Seeschlacht/); }
+    },
+    async 'Text erkennen: Zierränder werden keine Wörter, auch auf schiefen Fotos'(p, n) {
+      if (n !== 'tablet') return; // hängt nicht von der Bildschirmgröße ab
+      const text = ['Die sieben eigenen Schiffe müssen vor Spielbeginn so eingesetzt', 'werden, dass sie sich weder waagerecht noch senkrecht berühren.', 'Sind alle Schiffe eingesetzt, kann die Seeschlacht beginnen.'];
+      for (const [kind, s] of [['stern', 7], ['stern', 9], ['stern', 12], ['punkt', 9], ['welle', 12]]) {
+        const got = await p.evaluate(async ([kind, s, text]) => {
+          const c = document.createElement('canvas'); c.width = 1700; c.height = 1250; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 1700, 1000); g.addColorStop(0, '#77736c'); g.addColorStop(1, '#e2dfd8'); x.fillStyle = g; x.fillRect(0, 0, 1700, 1250); x.translate(850, 625); x.rotate(0.02); x.translate(-700, -500); x.fillStyle = x.strokeStyle = '#222'; x.lineWidth = 3;
+          const orn = (a, b) => { x.beginPath(); if (kind === 'punkt') { x.arc(a, b, s * 0.6, 0, 7); x.fill(); } else if (kind === 'welle') { x.arc(a, b, s * 0.8, 0, 3.3); x.stroke(); } else { for (let k = 0; k < 10; k++) { const r = k % 2 ? s * 0.42 : s, w = k * Math.PI / 5 - Math.PI / 2; x.lineTo(a + r * Math.cos(w), b + r * Math.sin(w)); } x.fill(); } };
+          for (let a = 20; a < 1390; a += 2 * s) { orn(a, 16); orn(a, 984); } for (let a = 40; a < 975; a += 2 * s) { orn(14, a); orn(1386, a); } x.font = '22px sans-serif'; text.forEach((t, i) => x.fillText(t, 80, 190 + i * 34)); return (await window.TR.ocr.read(c)).words.map(k => k.text);
+        }, [kind, s, text]); const all = text.join(' ').split(' '), extra = got.filter(w => !all.includes(w)); assert.ok(extra.length <= 2, `${kind} ${s}: ${extra}`); assert.ok(got.length - extra.length >= all.length - 2, `${kind} ${s}: nur ${got.length}`);
+      }
     },
     async 'Beispiele und Hilfe in beiden Sprachen'(p, n) {
       const samples = ['vocab', 'water', 'words', 'mental', 'puzzle'], names = await p.evaluate(() => Object.keys(window.TR.examples.samples)); assert.deepEqual(names, samples);

@@ -43,12 +43,60 @@
     }
     return { words, text: paras.map(p => p.join(' ')).join('\n') };
   }
+  /* Zierränder, Punktreihen und Rahmen übermalen, bevor Tesseract sie als Wörter liest.
+     Zierrand: mindestens acht fast gleich große Formen in fast gleichem Abstand. So sieht Schrift nie aus. Rahmen und Tabellenlinien: sehr große, dünne Formen.
+     dark: 1 je dunklem Punkt. Ergebnis: 1 je Punkt, der weg soll. */
+  function ornaments(dark, W, H) {
+    const id = new Int32Array(W * H), stack = new Int32Array(W * H), parts = [null];
+    for (let s = 0; s < id.length; s++) {
+      if (!dark[s] || id[s]) continue;
+      const n = parts.length; let top = 0, area = 0, x0 = W, y0 = H, x1 = 0, y1 = 0; stack[top++] = s; id[s] = n;
+      while (top) {
+        const o = stack[--top], x = o % W, y = (o - x) / W; area++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (let j = Math.max(0, y - 1); j <= Math.min(H - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(W - 1, x + 1); i++) { const q = j * W + i; if (dark[q] && !id[q]) { id[q] = n; stack[top++] = q; } }
+      }
+      const w = x1 - x0 + 1, h = y1 - y0 + 1; parts.push({ n, area, w, h, x: x0 + w / 2, y: y0 + h / 2, x0, y0, bad: (w > W * 0.35 || h > H * 0.35) && area < w * h * 0.12 });
+    }
+    const most = Math.max(W, H) * 0.06, small = parts.filter(p => p && p.area > 8 && p.w < most && p.h < most), G = 48, grid = new Map();
+    for (const p of small) { const k = (p.x / G | 0) + ',' + (p.y / G | 0); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
+    const like = (a, b, t) => Math.abs(a - b) <= Math.max(1.5, Math.max(a, b) * t), bands = [];
+    for (const [along, across, size] of [['x', 'y', 'h'], ['y', 'x', 'w']]) {
+      const after = p => { // nächste gleiche Form in Laufrichtung
+        const reach = Math.max(p.w, p.h) * 5, cx = p.x / G | 0, cy = p.y / G | 0, r = Math.ceil(reach / G); let best = null;
+        for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) for (const q of grid.get((cx + i) + ',' + (cy + j)) || []) { const d = q[along] - p[along]; if (d > 1 && d < reach && (!best || d < best[along] - p[along]) && Math.abs(q[across] - p[across]) < p[size] * 0.35 && like(p.w, q.w, 0.25) && like(p.h, q.h, 0.25) && like(p.area, q.area, 0.3)) best = q; }
+        return best;
+      };
+      const next = new Map(small.map(p => [p, after(p)])), used = new Set();
+      for (const start of [...small].sort((a, b) => a[along] - b[along])) {
+        if (used.has(start)) continue;
+        const chain = [start]; used.add(start); let step = 0;
+        for (let q = next.get(start); q && !used.has(q); q = next.get(q)) { const d = q[along] - chain[chain.length - 1][along]; if (step && !like(d, step, 0.18)) break; step = step ? step * 0.7 + d * 0.3 : d; used.add(q); chain.push(q); }
+        if (chain.length < 8) continue;
+        for (const p of chain) p.bad = true;
+        const a = chain[0], z = chain[chain.length - 1]; bands.push({ along, across, a, z, half: a[size] * 0.8, step });
+      }
+    }
+    // Zwischen und neben den gefundenen Stücken: zusammengewachsene oder abweichende Formen auf derselben Linie, etwa an den Ecken
+    for (const b of bands) for (const p of parts) if (p && !p.bad && p.area > 4) {
+      const v = p[b.along], len = b.z[b.along] - b.a[b.along], at = b.a[b.across] + (b.z[b.across] - b.a[b.across]) * (v - b.a[b.along]) / len, other = b.along === 'x' ? p.h : p.w, long = len > (b.along === 'x' ? W : H) * 0.25, room = b.step * (long ? 3 : 2);
+      if (v > b.a[b.along] - room && v < b.z[b.along] + room && other < b.half * 2.4 && Math.abs(p[b.across] - at) < b.half * 0.7) p.bad = true;
+    }
+    return id.map(n => n && parts[n].bad ? 1 : 0);
+  }
+  function tidy(c) {
+    const x = c.getContext('2d', { willReadFrequently: true }), W = c.width, H = c.height, pic = x.getImageData(0, 0, W, H), a = pic.data, dark = new Uint8Array(W * H);
+    for (let o = 0; o < dark.length; o++) dark[o] = a[o * 4] * 77 + a[o * 4 + 1] * 151 + a[o * 4 + 2] * 28 < 160 * 256 ? 1 : 0;
+    const bad = ornaments(dark, W, H); let n = 0;
+    // Den hellen Saum gleich mit übermalen
+    for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) if (bad[y * W + i]) { n++; for (let j = Math.max(0, y - 1); j <= Math.min(H - 1, y + 1); j++) for (let k = Math.max(0, i - 1); k <= Math.min(W - 1, i + 1); k++) { const o = j * W + k; if (!dark[o] || bad[o]) a[o * 4] = a[o * 4 + 1] = a[o * 4 + 2] = 255; } }
+    if (n) x.putImageData(pic, 0, 0);
+  }
   function stop() { if (running) { running.worker.terminate(); URL.revokeObjectURL(running.url); clearTimeout(running.timer); const r = running; running = null; r.no(new Error('stopped')); } }
   async function read(canvas) {
     stop();
     const { image: I } = window.TR, k = Math.min(3, Math.max(1, 1400 / Math.max(canvas.width, canvas.height))), c = I.canvas(canvas.width * k, canvas.height * k);
     c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
-    const w = c.width, h = c.height, clean = I.contrast(c), blob = await new Promise(ok => clean.toBlob(ok, 'image/png'));
+    const w = c.width, h = c.height, clean = I.contrast(c); tidy(clean); const blob = await new Promise(ok => clean.toBlob(ok, 'image/png'));
     I.wipe(c); I.wipe(clean);
     if (!blob) throw new Error('image');
     const image = await blob.arrayBuffer(); await load();
@@ -65,5 +113,5 @@
     });
     return parse(tsv, w, h);
   }
-  window.TR.ocr = { read, stop, parse };
+  window.TR.ocr = { read, stop, parse, ornaments };
 })();
