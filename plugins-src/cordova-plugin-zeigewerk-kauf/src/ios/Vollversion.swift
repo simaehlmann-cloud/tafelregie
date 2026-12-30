@@ -3,29 +3,26 @@ import StoreKit
 import UIKit
 
 /* Kauf der Vollversion mit StoreKit 2, ohne Cordova. So lässt sich die Datei auch für sich testen (tests/ios/kauf).
-   Es gilt nur, was Apple signiert hat. Der Stand liegt beim System und ist ohne Internet lesbar. */
-@MainActor
-final class Vollversion {
-    nonisolated static let kennung = "de.wisdompeak.zeigewerk.vollversion" // in App Store Connect nicht mehr änderbar
+   Es gilt nur, was Apple signiert hat. Der Stand liegt beim System und ist ohne Internet lesbar.
+   Abfragen laufen abseits des Hauptthreads, damit ein träger App-Store-Dienst den Start der App nicht aufhält. */
+final class Vollversion: Sendable {
+    static let kennung = "de.wisdompeak.zeigewerk.vollversion" // in App Store Connect nicht mehr änderbar
 
-    struct Stand: Equatable {
+    struct Stand: Equatable, Sendable {
         var state: String // owned, revoked, none
         var env = ""      // Production, Sandbox, Xcode
     }
     enum Fehler: String, Error { case offline, unavailable, notallowed, failed }
 
-    private var updates: Task<Void, Never>?
-    deinit { updates?.cancel() }
-
     /// Käufe, die außerhalb des Kaufdialogs ankommen: Genehmigung durch Eltern, anderes Gerät, Erstattung.
-    func listen(_ change: @escaping @MainActor (Stand) -> Void) {
-        updates?.cancel()
-        updates = Task { [weak self] in
+    /// Läuft, bis die zurückgegebene Aufgabe abgebrochen wird.
+    @discardableResult
+    func listen(_ change: @escaping @MainActor @Sendable (Stand) -> Void) -> Task<Void, Never> {
+        Task.detached(priority: .utility) {
             for await result in Transaction.updates {
                 guard case .verified(let transaction) = result, transaction.productID == Self.kennung else { continue }
                 await transaction.finish()
-                guard let stand = await self?.status() else { return }
-                change(stand)
+                await change(self.status())
             }
         }
     }
@@ -50,6 +47,7 @@ final class Vollversion {
     func price() async throws -> String { try await product().displayPrice }
 
     /// Ergebnis: owned, cancelled oder pending
+    @MainActor
     func buy(in scene: UIScene?) async throws -> String {
         guard AppStore.canMakePayments else { throw Fehler.notallowed }
         let product = try await product()

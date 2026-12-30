@@ -1,0 +1,24 @@
+name: Startzeit
+
+# Misst im Simulator, ob das Lauschen auf Käufe den App-Start bremst.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/ios-startzeit.sh', '.github/workflows/startzeit.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  messen:
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, xcode-27] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - run: npm ci --no-audit --no-fund
+      - run: bash tools/ios-projekt.sh
+      - run: bash tools/ios-startzeit.sh
