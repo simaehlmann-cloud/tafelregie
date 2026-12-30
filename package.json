@@ -1,6 +1,6 @@
 {
   "name": "zeigewerk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
@@ -11,6 +11,7 @@
     "test:new": "node tests/neu.browser.js",
     "test:simple": "node tests/einfach.browser.js",
     "test:shapes": "node tests/formen.browser.js",
+    "test:edit": "node tests/aendern.browser.js",
     "test:random": "node tests/zufall.browser.js",
     "test:laser": "node tests/laser.browser.js",
     "test:android": "node tests/android.browser.js",

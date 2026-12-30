@@ -2,7 +2,9 @@
 
 Intern heißen Plugin, Datenbank und Schlüsselbund-Eintrag weiter „tafelregie“, damit gespeicherte Stunden Updates überstehen. Die Android-Kennung ist seit 1.0.0 `de.wisdompeak.zeigewerk`. Die früheren Android-Fassungen (`de.wisdompeak.tafelregie.prototyp`) sind eine andere App und werden nicht aktualisiert.
 
-Stand: 29. Dezember 2026, Version 1.0.0. Umfang von Etappe A, dazu aus Etappe B der PDF-Import, Arbeitsblatt und Lösung als PDF, die Wortbank, gespeicherte Stunden, Texterkennung und alle fünf Fachbeispiele. Außerdem: gerade ziehen, Kontrast, Laserpunkt, Fokuslicht, Lupe, Lesefenster, Vorher/Nachher-Schieber und dritter Lösungsweg. Etappe A: zwei Lösungen vergleichen, ein Bild verdecken, Lückentext mit manuellen Lücken, zuschneiden, dauerhaft schwärzen, Masken koppeln, aufdecken, Stift, bildfreie Schablone, Mathe- und Deutschszene, technischer Versuch zur getrennten Ausgabe. Oberfläche Deutsch und Englisch, hell und dunkel. Fotos und Texte werden nicht übertragen und nur gespeichert, wenn die Lehrkraft „Speichern“ wählt.
+Stand: 30. Dezember 2026, Version 1.1.0. Umfang von Etappe A, dazu aus Etappe B der PDF-Import, Arbeitsblatt und Lösung als PDF, die Wortbank, gespeicherte Stunden, Texterkennung und alle fünf Fachbeispiele. Außerdem: gerade ziehen, Kontrast, Laserpunkt, Fokuslicht, Lupe, Lesefenster, Vorher/Nachher-Schieber und dritter Lösungsweg. Etappe A: zwei Lösungen vergleichen, ein Bild verdecken, Lückentext mit manuellen Lücken, zuschneiden, dauerhaft schwärzen, Masken koppeln, aufdecken, Stift, bildfreie Schablone, Mathe- und Deutschszene, technischer Versuch zur getrennten Ausgabe. Oberfläche Deutsch und Englisch, hell und dunkel. Fotos und Texte werden nicht übertragen und nur gespeichert, wenn die Lehrkraft „Speichern“ wählt.
+
+Neu in 1.1.0: Abdeckungen antippen, verschieben, in der Größe ändern, umfärben und löschen. Sechs Farben. Sprachschalter auf der Startseite. Übersicht „Alle Werkzeuge“. „Text erkennen“ direkt beim Abdecken, Zeichnungen und Zierränder zählen nicht mehr als Wort, auch kleine Zeilen eines ganzen Blatts lassen sich verdecken (Mindestgröße früher 1,5 % der Bildhöhe, jetzt 0,4 %, gegen versehentliche Striche zählt die Größe auf dem Schirm). Hilfe mit Unterrichtsideen, fünf neue Beispiele, Löschen in der Stunde lässt sich zurücknehmen. Prüfung: `npm run test:edit`.
 
 Neu in 1.0.0: Abdeckungen als Rechteck, Kreis oder Freihandform. „Markieren“ mit Textmarker, Farbfläche, Einkreisen, Pfeil und Stift in fünf Farben. In der Vorschau Gezeichnetes liegt unter den Abdeckungen und wird mitgespeichert, im Unterricht Gezeichnetes bleibt flüchtig.
 
@@ -91,7 +93,8 @@ Die Anzeige gilt erst als getrennt, wenn die Lehrkraft eine Prüfzahl vom Klasse
 - **Schablone:** Enthält nur Flächen, Formen, Gruppen und Reihenfolge. Nach dem Einpassen muss jede Fläche geprüft werden.
 - **Tipp:** „Gleichzeitig“ öffnet die Gruppe, „Erst A, dann B“ nur die getippte Fläche.
 - **Neu verdecken** entfernt im Unterricht Gezeichnetes und leert den Verlauf, damit „Zurück“ keine Lösung hervorholt.
-- **Einfache Ansicht:** Vorgabe beim ersten Start. Knöpfe mit der Klasse `extra` sind dann ausgeblendet, `onlysimple` gibt es nur dort. Umschalten in den Einstellungen oder mit „Alle Werkzeuge zeigen“.
+- **Einfache Ansicht:** Vorgabe beim ersten Start. Knöpfe mit der Klasse `extra` sind dann ausgeblendet, Umschalten in den Einstellungen. „Alle Werkzeuge“ blendet sie ebenfalls ein und listet jedes Werkzeug mit einem Satz auf, Antippen startet es.
+- **Abdeckung ändern:** Solange „Abdecken“ an ist, wählt ein Tipp eine Abdeckung aus. Verschieben und Größe ändern geht nur mit der ausgewählten, damit ein neuer Zug keine vorhandene wegschiebt und die Lösung zeigt. Griffe erscheinen nur auf dem eigenen Schirm. Bei gespiegeltem Bild sieht die Klasse sie auch.
 - **Zeitmessung:** Beim Beenden steht dort die Zeit vom ersten Foto bis „Zeigen“. Sie wird nicht gespeichert.
 - **Tasten:** Pfeile, Bild auf/ab und Leertaste für Schritte, P oder Punkt für Pause.
 
@@ -118,7 +121,7 @@ Aus Etappe B: Kauf. Die Rechtstexte sind eingebaut, aber nicht juristisch geprü
     www/js/material      Bild laden, zuschneiden, schwärzen, Zeichenfläche
     www/js/presentation  Klassenansicht, Empfänger der Zweitanzeige
     www/js/platform      Getrennte Ausgabe, Dateien, gespeicherte Stunden
-    www/examples         Fünf Fachbeispiele, zwei erfundene Heftfotos
+    www/examples         Zwölf Beispiele (mathe, deutsch, weitere, alltag), zwei erfundene Heftfotos
     plugins-src          Natives Plugin für die Zweitanzeige
     tests, tools         Tests, Erzeugung der Heftfotos, Webfassung
 

@@ -33,7 +33,6 @@ h1{font-size:clamp(34px,5vw,50px);line-height:1.08;margin:0 0 12px;text-wrap:bal
 #settings{display:grid;place-items:center;padding:0;min-width:44px}
 .setting{margin-bottom:12px}.setting>span{display:block;font-size:14px;color:var(--soft);margin-bottom:2px}.setting .seg button{flex:1;padding-inline:6px}#setbody .stack{margin-bottom:10px}#setdlg{max-height:calc(100% - 24px);overflow:auto}#setbody p{font-size:14px;color:var(--soft)}
 #textbody{flex:1;min-height:0;overflow:auto;touch-action:pan-y;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}#textbody h3{font-size:17px;margin:16px 0 4px}#textbody p{white-space:pre-line;margin:0 0 8px;font-size:16px}#textbody ul{margin:0 0 8px;padding-left:22px}#textbody .draft{border-left:4px solid var(--edge);padding-left:10px}#textbody pre{white-space:pre-wrap;font-size:12px}#textbody summary{min-height:44px;padding:10px 0;cursor:pointer}
-.examples{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.examples button{font-size:15px;padding:6px 12px}
 [hidden].list{display:none}.list{margin-bottom:16px}.list div{display:flex;gap:6px;margin-bottom:6px;font-size:15px}.list button:first-child{overflow-wrap:anywhere;flex:1;text-align:left}
 /* Lückentext */
 .sheet{flex:1;min-height:0;margin:0 12px;padding:16px 18px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:21px/2 Andika,"Trebuchet MS",sans-serif;overflow:auto;resize:none;user-select:text;-webkit-user-select:text}
@@ -119,13 +118,25 @@ body[data-phase=live] #status::before{background:#ff5a4d;border-color:#fff}body[
 #settings span{display:none}#settings{border:0}
 @media(max-width:600px){#prep .clean .seg{flex:1 0 auto}#prep .clean .seg button{flex:1 0 auto;padding-inline:5px}.single .panel>div:first-child [data-i] span{display:none}#prep .tools button[data-i],#prep .panel>div:first-child button[data-i]{display:grid;justify-items:center;align-content:center;gap:1px;font-size:12px;line-height:1.15;min-height:46px}.panel>div:first-child{padding-block:0}.panel>div:first-child{flex-wrap:nowrap}.panel>div:first-child button[data-i]{border-color:transparent;padding-inline:4px;flex:1 1 0}.tabs button{min-width:42px}.panel .zoom{min-width:40px}.full #cover{display:none}h1{font-size:30px}.hero .big{padding-inline:8px}.hero .big b{gap:7px;justify-content:center}.hero .big span{font-size:17px}.hero .big svg{width:22px;height:22px}.hero{padding:16px 14px}.intro{padding-bottom:12px}}
 /* Einfache Ansicht und Einführung */
-.simple .extra,body:not(.simple) .onlysimple{display:none!important}
+.simple .extra{display:none!important}
 .intro .wide{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 16px;margin-bottom:14px}
 #coach{flex:none;display:flex;gap:12px;align-items:center;padding:8px 12px;background:var(--mask);color:var(--text);border-top:1.5px solid var(--edge)}#coach p{flex:1;margin:0;font-size:17px;line-height:1.3}
 .point{outline:4px solid var(--edge);outline-offset:1px}
 /* Formen und Markierer */
 .toolbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 12px;border-top:1.5px solid var(--line);flex:none}
 .toolbar .seg button,#shapes button{display:flex;align-items:center;gap:6px;font-size:14px;padding:4px 10px}.toolbar .seg button:not(:first-child),#shapes button:not(:first-child){margin-left:-1.5px}.toolbar svg,#shapes svg{width:20px;height:20px;flex:none}
-#inks{display:flex;gap:6px}#inks button{width:44px;padding:0;border-radius:50%;background:var(--ink);border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line)}#inks [aria-pressed=true]{box-shadow:0 0 0 3px var(--accent)}
+.dots{display:flex;gap:6px}.dots button{width:44px;padding:0;border-radius:50%;background:var(--ink);border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line)}.dots [aria-pressed=true]{box-shadow:0 0 0 3px var(--accent)}
 @media(max-width:920px){#inkkinds span{display:none}#inkkinds button{min-width:46px;justify-content:center}}
 @media(max-width:600px){.toolbar{padding:6px 8px;gap:6px 8px}#inkkinds,#shapebar .seg{flex:1 0 100%}#inkkinds button,#shapebar .seg button{flex:1;justify-content:center}#inks{flex:1;justify-content:space-between}#inkclear{font-size:14px;padding-inline:8px}#shapes span{display:none}}
+.dots button{flex:none}#coverdel{display:flex;align-items:center;gap:8px;border-color:#b3151d;color:#b3151d}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #coverdel{color:#ff9d9d;border-color:#ff9d9d}}[data-theme=dark] #coverdel{color:#ff9d9d;border-color:#ff9d9d}.toolbar p{margin:0;font-size:14px;color:var(--soft)}
+#langquick{min-width:44px;padding:0 8px;font-weight:700}
+#tooldlg{max-height:calc(100% - 24px);overflow:auto}.cards{display:grid;gap:2px;margin-bottom:12px}.cards h3{font-size:14px;color:var(--soft);margin:10px 0 2px}.cards h3:first-child{margin-top:0}.cards button{display:flex;gap:14px;align-items:center;text-align:left;padding:6px 10px}.cards svg{width:24px;height:24px;flex:none}.cards b,.cards small{display:block;line-height:1.25}.cards small{font-size:14px;color:var(--soft)}
+@media(max-width:600px){#shapebar .dots{flex:1 0 100%;justify-content:space-between}#shapebar p{flex:1}}
+
+#shapebar [data-v=ocr],#shapebar [data-a=coverback]{display:flex;align-items:center;gap:6px;font-size:14px;padding:4px 10px}
+@media(max-width:600px){#shapebar .seg:has(+button){flex:1 1 0}#shapebar .seg:has(+button) span{display:none}}
+@media(max-width:600px),(max-height:500px){#prep .bar{gap:4px 8px}#prep .tools{flex:1 1 calc(100% - 60px);width:auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#prep .tools>*{flex:none}#prep #allprep{flex:none;width:46px;min-height:46px;padding:0;display:grid;place-content:center}#allprep span{font-size:0}#prep #allprep{gap:0}#tapes button{width:40px;min-height:40px;height:40px}}
+@media(min-width:601px) and (min-height:501px){#prep .tools.mask{gap:6px}}
+#exbox .cards{gap:6px;margin-bottom:18px}#helpex{display:flex;align-items:center;gap:8px}#helpex[hidden]{display:none}
+#textbody[data-kind=help] summary{font-weight:700;font-size:17px;border-top:1px solid var(--line)}#textbody .idea{border-left:4px solid var(--brand);padding-left:10px}[data-theme=dark] #textbody .idea{border-color:var(--accent)}
+@media(max-width:600px){#hint[data-two]{min-height:2.9em}}

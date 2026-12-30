@@ -22,17 +22,23 @@
       } catch (err) { self.postMessage({ error: String(err && err.message || err) }); }
     };
   }
-  /* TSV von Tesseract → { words: [{ text, rect, line }], text }. Rechtecke relativ zum Bild, 0 bis 1. Unsichere Wörter bleiben, damit man sie antippen kann. */
+  /* TSV von Tesseract → { words: [{ text, rect, line }], text }. Rechtecke relativ zum Bild, 0 bis 1. 
+     Zeichnungen, Kästchen und Zierränder liest Tesseract gern als kurze, unsichere oder unpassend große „Wörter“. Die fallen weg. */
   function parse(tsv, w, h) {
-    const words = [], paras = []; let last = '';
+    const words = [], paras = [], found = []; let last = '';
     for (const row of String(tsv).split('\n')) {
       const c = row.split('\t'); if (c[0] !== '5' || c.length < 12) continue;
       const text = c[11].trim(), conf = +c[10], [x, y, bw, bh] = c.slice(6, 10).map(Number);
-      if (!text || conf < 20 || bw < 2 || bh < 2) continue;
+      if (text && bw >= 2 && bh >= 2) found.push({ c, text, conf, x, y, bw, bh });
+    }
+    const sure = found.filter(k => k.conf >= 70 && /[\p{L}\p{N}]{2}/u.test(k.text)).map(k => k.bh).sort((a, b) => a - b), usual = sure[sure.length >> 1] || Infinity;
+    for (const { c, text, conf, x, y, bw, bh } of found) {
+      const n = [...text].length, sign = !/[\p{L}\p{N}]/u.test(text), wide = bw / (bh * n);
+      if (conf < (sign ? 60 : /^\P{L}?\p{L}{4,}\P{L}?$/u.test(text) ? 30 : 50) || bh > usual * 4 || (!sign && (wide > 1.6 || (n > 2 && wide < 0.15)))) continue;
       const para = c[2] + '.' + c[3], line = para + '.' + c[4];
       if (para !== last) { paras.push([]); last = para; }
-      paras[paras.length - 1].push(text);
-      const px = bh * 0.12, x0 = Math.max(0, x - px), y0 = Math.max(0, y - px), x1 = Math.min(w, x + bw + px), y1 = Math.min(h, y + bh + px);
+      paras[paras.length - 1].push(text); if (sign) continue;
+      const px = Math.max(bh * 0.12, w * 0.003 - bw / 2), py = Math.max(bh * 0.12, h * 0.003 - bh / 2), x0 = Math.max(0, x - px), y0 = Math.max(0, y - py), x1 = Math.min(w, x + bw + px), y1 = Math.min(h, y + bh + py);
       words.push({ text, line, rect: [x0 / w, y0 / h, (x1 - x0) / w, (y1 - y0) / h] });
     }
     return { words, text: paras.map(p => p.join(' ')).join('\n') };

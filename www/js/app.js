@@ -6,9 +6,9 @@
   const $ = id => document.getElementById(id), SLOTS = ['A', 'B', 'C'], PAIR = ['A', 'B'], FULL = [0, 0, 1, 1], HOME = { scale: 1, cx: 0.5, cy: 0.5 };
   const emptySlot = () => ({ image: null, raw: null, quad: null, crop: FULL, redact: [], titleKey: '' });
   // kind: compare (A und B), cover (ein Bild), cloze (Lückentext)
-  const fresh = () => ({ screen: 'start', kind: 'compare', side: 'A', full: false, hand: false, text: '', gaps: [], rounds: null, round: 0, strokes: [], pen: false, pointer: false, covering: false, more: false, quick: false, pages: [], page: 0, bank: false, template: null, check: false, savedId: '', savedName: '', tour: -1, lasered: false, scene: '', slots: { A: emptySlot(), B: emptySlot(), C: emptySlot() }, third: false, showC: false, aid: null, tools: false, words: {}, reading: false, masks: [], promptKeys: null, question: null,
+  const fresh = () => ({ screen: 'start', kind: 'compare', side: 'A', full: false, hand: false, text: '', gaps: [], rounds: null, round: 0, strokes: [], pen: false, pointer: false, covering: false, more: false, quick: false, pages: [], page: 0, bank: false, template: null, check: false, savedId: '', savedName: '', tour: -1, lasered: false, scene: '', slots: { A: emptySlot(), B: emptySlot(), C: emptySlot() }, third: false, showC: false, aid: null, tools: false, words: {}, reading: false, removed: null, masks: [], promptKeys: null, question: null,
     tool: 'crop', sel: null, undo: [], reveal: L.closed(), view: HOME, phase: 'preview', staggered: false, t0: 0, prep: 0 });
-  let lessons = [], hinted = false, inkHinted = false, ways = false, shape = 'rect';
+  let lessons = [], hinted = false, inkHinted = false, coverHinted = false, ways = false, ideas = false, shape = 'rect';
   // Zuletzt gewähltes Werkzeug zum Markieren. Linien und durchscheinende Farben merken sich ihre Farbe getrennt.
   const ink = { kind: 'marker', line: 'red', fill: 'yellow' }, tint = () => ['marker', 'area'].includes(ink.kind) ? 'fill' : 'line';
   let S = fresh(), target = 'A', panels = {}, sureTimer = 0, toastTimer = 0, sendTimer = 0;
@@ -39,6 +39,7 @@
     theme.strong = !!prefs.strong;
     document.body.classList.toggle('simple', simple());
   }
+  const tapeColor = () => L.TAPES.includes(prefs.tape) ? prefs.tape : 'orange'; // für neue Abdeckungen
   // Einfache Ansicht: Vorgabe für alle, blendet nur Knöpfe mit der Klasse „extra“ aus
   function simple() { return prefs.tools !== 'all'; }
   function setPref(k, v) { prefs = { ...prefs, [k]: v }; try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* gilt dann bis zum Schließen */ } applyPrefs(); }
@@ -57,9 +58,10 @@
     if (kind === 'privacy' || kind === 'imprint') add('p', t('legalDate')).className = 'draft';
     if (kind === 'licenses') for (const [name, text] of licenses) { const d = add('details', ''); add('summary', name, d); add('pre', text, d); }
     else for (const [head, parts] of legal[kind][i18n.lang]) {
-      if (head) add('h3', head);
-      for (const p of parts) if (Array.isArray(p)) { const ul = add('ul', ''); p.forEach(k => add('li', k, ul)); } else add('p', p);
+      const to = kind === 'help' ? add('details', '') : box; if (head) add(kind === 'help' ? 'summary' : 'h3', head, to);
+      for (const p of parts) if (Array.isArray(p)) { const ul = add('ul', '', to); p.forEach(k => add('li', k, ul)); } else { const e = add('p', p, to), m = kind === 'help' && /^(Im Unterricht|In class): /.exec(p); if (m) { e.className = 'idea'; e.replaceChildren(); add('b', m[0], e); e.append(p.slice(m[0].length)); } }
     }
+    $('helpex').hidden = kind !== 'help' || S.screen !== 'start';
     if (!$('textdlg').open) $('textdlg').showModal(); box.scrollTop = 0;
   }
 
@@ -86,7 +88,7 @@
     <button class="clean" data-a="rotate" data-s="${s}" data-i="rotate" data-t="rotate"></button><button class="clean tone extra" data-a="tone" data-s="${s}" data-i="tone" data-t="tone"></button><button class="clean" data-a="replace" data-s="${s}" data-i="photo" data-t="replace"></button><button class="fullbtn" data-a="full" data-s="${s}" data-i="full"></button></div>
     <div class="add"><button class="primary" data-a="shoot" data-s="${s}" data-i="photo" data-t="shoot"></button><button data-a="pick" data-s="${s}" data-i="gallery" data-t="pick"></button><small data-t="addHint"></small><button data-a="pickpdf" data-s="${s}" data-t="addPdf"></button></div><canvas id="ed${s}"></canvas></section>`).join('');
   for (const s of SLOTS) editors[s] = editor($('ed' + s), s, {
-    get: () => ({ ...S.slots[s], tool: S.screen === 'mask' ? 'mask' : S.tool, shape, words: S.screen === 'mask' ? S.words[s] : null, masks: S.masks.filter(m => m.slot === s), sel: S.sel, hand: S.hand && editors[s].scale > 1 }),
+    get: () => ({ ...S.slots[s], tool: S.screen === 'mask' ? 'mask' : S.tool, shape, color: tapeColor(), words: S.screen === 'mask' ? S.words[s] : null, masks: S.masks.filter(m => m.slot === s), sel: S.sel, hand: S.hand && editors[s].scale > 1 }),
     zoomed: () => paint(),
     select: id => { S.sel = id; paint(); },
     tooSmall: () => toast(t('tooSmall')), badQuad: () => toast(t('badQuad')),
@@ -95,7 +97,7 @@
       if (kind === 'crop') patch(slot, { crop: rect });
       if (kind === 'warp') patch(slot, { quad: rect });
       if (kind === 'redact') patch(slot, { redact: [...S.slots[slot].redact, rect] });
-      if (kind === 'mask') { const r = L.addMask(S.masks, slot, rect, form); S.masks = r.masks; S.sel = null; } // nicht auswählen, sonst greift der nächste Strich dessen Ecken
+      if (kind === 'mask') { const r = L.addMask(S.masks, slot, rect, { ...form, color: tapeColor() }); S.masks = r.masks; S.sel = null; } // nicht auswählen, sonst greift der nächste Strich dessen Ecken
       if (kind === 'move') { S.masks = L.setRect(S.masks, id, rect); S.sel = id; }
       paint();
     }
@@ -289,10 +291,48 @@
     const c = $('stage'), r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
     c.width = Math.max(1, Math.round(r.width * d)); c.height = Math.max(1, Math.round(r.height * d));
     if (S.phase === 'paused') { panels = {}; R.neutral(c, t('paused')); }
-    else panels = R.classView(c, scene());
+    else { panels = R.classView(c, scene()); if (S.covering) drawHandles(c, d); }
     if (S.phase !== 'live') { clearTimeout(sendTimer); sendTimer = 0; O.neutral(); }
     else if (moving) sendTimer = sendTimer || setTimeout(sendFrame, 90);
     else sendFrame();
+  }
+  /* Griffe der gewählten Abdeckung, dazu der Umriss offener Abdeckungen, damit sie sich antippen lassen.
+     Nur auf dem eigenen Schirm. Das Bild für die Zweitanzeige entsteht getrennt davon. */
+  function drawHandles(c, d) {
+    const x = c.getContext('2d');
+    for (const m of shown()) {
+      const p = panels[m.slot], on = m.id === S.sel; if (!p || (!on && !L.isOpen(S.reveal, m.id))) continue;
+      x.save(); x.beginPath(); x.rect(...p.frame); x.clip(); R.trace(x, m, p.image, 0);
+      x.strokeStyle = '#fff'; x.lineWidth = (on ? 5 : 3) * d; x.stroke(); x.strokeStyle = theme.now.brand; x.lineWidth = (on ? 2.5 : 1.5) * d; if (!on) x.setLineDash([6 * d, 4 * d]); x.stroke(); x.setLineDash([]);
+      if (on) for (const [a, b] of corners(m)) { x.beginPath(); x.arc(a, b, 9 * d, 0, 7); x.fillStyle = theme.now.brand; x.fill(); x.lineWidth = 3 * d; x.strokeStyle = '#fff'; x.stroke(); }
+      x.restore();
+    }
+  }
+  const corners = m => { const [ix, iy, iw, ih] = panels[m.slot].image, [a, b, w, h] = m.rect; return [[a, b], [a + w, b], [a, b + h], [a + w, b + h]].map(([u, v]) => [ix + u * iw, iy + v * ih]); };
+  /* Beginn eines Zugs mit „Abdecken“. Nur die gewählte Abdeckung lässt sich verschieben oder an den Ecken ziehen.
+     Sonst könnte ein Zug, der eine neue aufziehen soll, eine vorhandene wegschieben und die Lösung zeigen. */
+  function startCover(slot, p) {
+    const at = inkAt(slot, p), base = S.masks, m = base.find(k => k.id === S.sel && k.slot === slot), draft = { slot, pts: [at], base, from: p };
+    if (!m) return draft;
+    const c = corners(m), dist = c.map(q => Math.hypot(q[0] - p[0], q[1] - p[1])), i = dist.indexOf(Math.min(...dist)), near = 26 * stage.width / stage.clientWidth, [a, b, w, h] = m.rect;
+    if (dist[i] < near && (dist[i] < near / 2 || !L.contains([a + w * 0.3, b + h * 0.3, w * 0.4, h * 0.4], ...at, 0))) return { ...draft, edit: { m, fix: [i % 2 ? a : a + w, i > 1 ? b : b + h] } };
+    return L.covers(m, ...at) ? { ...draft, edit: { m } } : draft;
+  }
+  function dragCover(p) {
+    const d = coverDraft, i = panels[d.slot].image, ratio = i[2] / i[3], q = inkAt(d.slot, p), e = d.edit; d.pts.push(q);
+    if (!e) { S.sel = null; const k = L.drawn(shape, d.pts, ratio); S.masks = L.addMask(d.base, d.slot, k.rect, { ...k, color: tapeColor() }).masks; return; }
+    const rect = e.fix ? L.drawn(e.m.shape === 'round' ? 'round' : 'rect', [e.fix, q], ratio).rect : L.moveRect(e.m.rect, q[0] - d.pts[0][0], q[1] - d.pts[0][1]);
+    if (L.bigEnough(rect)) S.masks = L.setRect(d.base, e.m.id, rect);
+  }
+  // Ein kurzer Tipp wählt die oberste Abdeckung an dieser Stelle oder hebt die Auswahl auf
+  function dropCover(p, ok) {
+    const d = coverDraft, tap = Math.hypot(p[0] - d.from[0], p[1] - d.from[1]) < 10 * stage.width / stage.clientWidth && d.far !== true; coverDraft = null;
+    const css = stage.clientWidth / stage.width, fresh = !d.edit && S.masks !== d.base && S.masks[S.masks.length - 1], [, , iw, ih] = panels[d.slot].image;
+    if (!ok || tap || (fresh && Math.min(fresh.rect[2] * iw, fresh.rect[3] * ih) * css < 6)) S.masks = d.base;
+    if (!ok) return;
+    if (tap) { const m = [...d.base].reverse().find(k => k.slot === d.slot && L.covers(k, ...d.pts[0])); S.sel = m ? m.id : d.edit ? S.sel : null; }
+    else if (S.masks === d.base) toast(t('tooSmall'));
+    else if (!d.edit && S.tour < 0 && !coverHinted) { coverHinted = true; toast(t('coverEdit')); }
   }
   function setPhase(p) {
     S.phase = p; if (p === 'live') S.covering = false; // jetzt soll Antippen aufdecken
@@ -388,7 +428,7 @@
     if (line && touches.size > 1) { S.strokes = S.strokes.filter(k => k !== line); line = null; }
     if (coverDraft && touches.size > 1) { S.masks = coverDraft.base; coverDraft = null; drawStage(true); }
     const m = S.covering && S.phase !== 'paused' && touches.size === 1 && panelAt(...p);
-    if (m) coverDraft = { slot: m, pts: [inkAt(m, p)], base: S.masks };
+    if (m) coverDraft = startCover(m, p);
     const k = S.pen && S.phase !== 'paused' && touches.size === 1 && panelAt(...p);
     // Die Breite des Textmarkers richtet sich nach dem Bild. Wer hineinzoomt, markiert feiner.
     if (k) { line = { slot: k, kind: ink.kind, color: ink[tint()], w: 0.05 * Math.min(stage.width, stage.height) / panels[k].image[3], pts: [inkAt(k, p)] }; S.strokes = [...S.strokes, line]; drawStage(true); }
@@ -397,7 +437,7 @@
     const f = touches.get(e.pointerId); if (!f || S.phase === 'paused') return;
     const old = f.p; f.p = pos(e);
     if (laser) return laserAt(aim(e, f.p));
-    if (coverDraft) { const d = coverDraft, i = panels[d.slot].image; d.pts.push(inkAt(d.slot, f.p)); const k = L.drawn(shape, d.pts, i[2] / i[3]); S.masks = L.addMask(d.base, d.slot, k.rect, k).masks; drawStage(true); return; }
+    if (coverDraft) { if (Math.hypot(f.p[0] - f.from[0], f.p[1] - f.from[1]) >= 10 * stage.width / stage.clientWidth) coverDraft.far = true; if (coverDraft.far) dragCover(f.p); drawStage(true); return; }
     if (line) { const q = inkAt(line.slot, f.p); if (L.twoPoint(line.kind)) line.pts = [line.pts[0], q]; else line.pts.push(q); drawStage(true); return; }
     if (touches.size === 2) {
       const [a, b] = [...touches.values()].map(k => k.p), dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -425,7 +465,7 @@
       else if (S.phase === 'preview') { k.keep = true; if (!inkHinted) { inkHinted = true; toast(t('markKeep')); } }
       return paint();
     }
-    if (coverDraft) { if (!ok) S.masks = coverDraft.base; else if (S.masks === coverDraft.base) toast(t('tooSmall')); coverDraft = null; return paint(); }
+    if (coverDraft) { dropCover(f.p, ok); return paint(); }
     if (S.pen || S.pointer) return paint();
     // Wischen blättert, aber nur mit einem Finger, ohne Zoom und ohne Hilfe
     const dx = (f.p[0] - f.from[0]) * stage.clientWidth / stage.width, dy = (f.p[1] - f.from[1]) * stage.clientWidth / stage.width;
@@ -468,7 +508,7 @@
     document.body.classList.toggle('full', S.full && (prep || screen === 'teach'));
     document.body.classList.toggle('single', prep && single);
     document.documentElement.lang = i18n.lang;
-    const all = ways || !simple(); $('ways').hidden = !all; $('moreways').hidden = all; $('tourstart').hidden = !!prefs.tour;
+    const all = ways || !simple(); $('ways').hidden = !all; $('moreways').hidden = all; $('exbox').hidden = !(ideas || !simple()); $('exstart').hidden = !$('exbox').hidden; paintExamples(); $('tourstart').hidden = !!prefs.tour;
     $('mode').classList.toggle('extra', !S.staggered); $('third').classList.toggle('extra', !S.third); for (const k of ['sheet3', 'sheet4']) $(k).classList.toggle('extra', S.kind !== 'cloze');
     document.querySelectorAll('[data-l]').forEach(e => { e.setAttribute('aria-label', t(e.dataset.l)); });
     document.querySelectorAll('[data-t]').forEach(e => label(e, t(e.dataset.t)));
@@ -483,14 +523,17 @@
     if (screen === 'start') { paintTemplates(); drawDemo(); }
     if (screen === 'text' || screen === 'gaps') paintCloze();
     paintQuestions();
+    if (screen === 'teach' && (!S.covering || !S.masks.some(m => m.id === S.sel))) S.sel = null;
+    $('langquick').hidden = screen !== 'start'; $('langquick').textContent = i18n.lang === 'de' ? 'EN' : 'DE'; $('langquick').lang = i18n.lang === 'de' ? 'en' : 'de'; $('langquick').setAttribute('aria-label', i18n.lang === 'de' ? 'English' : 'Deutsch');
+    if ($('tooldlg').open) paintToolbox();
     paintTools();
     if (prep) {
       const m = S.masks.find(k => k.id === S.sel), n = L.stepNumbers(S.masks).length;
       const one = S.kind === 'cover', free = one && !S.template;
       $('direct').hidden = !free; $('direct').disabled = !S.slots.A.image; $('tomask').textContent = t(one ? 'toCover' : 'toMask'); $('tomask').classList.toggle('primary', !free);
       $('hint').textContent = screen === 'mask' ? maskHint() : SLOTS.some(s => S.slots[s].image) ? t(S.tool + 'Hint') : t('photosHint');
-      if (screen === 'mask' && S.reading) $('hint').textContent = t('ocrBusy'); else if (screen === 'mask' && Object.keys(S.words).length && !S.check) $('hint').textContent = t('ocrHint') + (n ? ' ' + maskHint() : '');
-      $('ocr').disabled = S.reading; $('ocrtext').hidden = !S.words.A || S.kind !== 'cover' || !!n;
+      if (screen === 'mask' && S.reading) $('hint').textContent = t('ocrBusy'); else if (screen === 'mask' && Object.keys(S.words).length && !S.check) $('hint').textContent = t('ocrHint') + ' ' + (n ? maskHint() : t('ocrHand')) /* gleich lang, sonst springt das Bild zwischen zwei Tipps */;
+      $('hint').toggleAttribute('data-two', screen === 'mask' && !!Object.keys(S.words).length); $('ocr').disabled = S.reading; $('ocrtext').hidden = !S.words.A || S.kind !== 'cover';
       $('third').hidden = S.kind !== 'compare' || !(S.third || PAIR.every(s => S.slots[s].image)); $('third').textContent = t(S.third ? 'thirdOff' : 'thirdOn');
       document.querySelectorAll('[data-a=tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.tool));
       document.querySelectorAll('[data-a=undo]').forEach(b => { b.disabled = !S.undo.length; });
@@ -546,7 +589,7 @@
       $('next').textContent = t(p.done === p.total && further ? 'nextPhoto' : 'next');
       $('cover').disabled = off || (!S.reveal.open.length && S.strokes.every(k => k.keep)); $('all').disabled = off || p.done === p.total;
       $('mode').hidden = !PAIR.every(s => S.slots[s].image);
-      $('pen').setAttribute('aria-pressed', S.pen); $('pen').disabled = $('covering').disabled = $('pointer').disabled = off; $('pointer').setAttribute('aria-pressed', S.pointer); $('penundo').hidden = !S.strokes.length; $('penundo').disabled = off;
+      $('pen').setAttribute('aria-pressed', S.pen); $('pen').disabled = $('covering').disabled = $('pointer').disabled = off; $('pointer').setAttribute('aria-pressed', S.pointer); $('penundo').hidden = !S.strokes.length || (!S.pen && S.strokes.every(k => k.keep)); $('penundo').disabled = off;
       $('aids').setAttribute('aria-expanded', S.tools); $('aids').setAttribute('aria-pressed', !!aid); $('aids').disabled = off;
       $('aidbar').hidden = !S.tools || off; $('swipe').hidden = !PAIR.every(s => S.slots[s].image);
       document.querySelectorAll('[data-a=aid]').forEach(b => b.setAttribute('aria-pressed', !!aid && aid.kind === b.dataset.v));
@@ -569,10 +612,44 @@
   // Formen fürs Abdecken, Werkzeuge und Farben fürs Markieren
   function paintTools() {
     const pickers = (a, list, now, names) => list.map(k => `<button data-a="${a}" data-v="${k}" aria-pressed="${k === now}" aria-label="${t(names + k)}" title="${t(names + k)}">${icon(k)}<span>${t(names + k)}</span></button>`).join('');
-    const shapes = pickers('shape', L.SHAPES, shape, 'shape_'); $('shapes').innerHTML = shapes; $('shapebar').innerHTML = `<div class="seg" role="group" aria-label="${t('shape')}">${shapes}</div>`;
+    const shapes = pickers('shape', L.SHAPES, shape, 'shape_'); $('shapes').innerHTML = shapes; const sel = S.masks.find(m => m.id === S.sel), gone = S.removed && S.removed.on === S.slots.A.image && S.removed.b === S.slots.B.image && S.removed.masks.length === S.masks.length + 1 && S.masks.every(m => S.removed.masks.some(k => k.id === m.id)), now = sel ? sel.color || 'orange' : tapeColor();
+    const tapes = L.TAPES.map(k => `<button data-a="tape" data-v="${k}" aria-pressed="${k === now}" aria-label="${t('tape_' + k)}" style="--ink:${theme.tape(k)[0]}"></button>`).join(''); $('tapes').innerHTML = tapes;
+    $('shapebar').innerHTML = (sel ? `<button id="coverdel" data-a="coverdel" data-i="bin" data-now="1">${icon('bin')}<span>${t('coverDel')}</span></button><p>${t('coverSel')}</p>` : `<div class="seg" role="group" aria-label="${t('shape')}">${shapes}</div>` + (gone ? `<button data-a="coverback" data-i="undo" data-now="1">${icon('undo')}<span>${t('undo')}</span></button>` : `<button class="extra" data-a="usetool" data-v="ocr" data-i="text" data-now="1">${icon('text')}<span>${t('ocr')}</span></button>`)) + `<div class="dots" role="group" aria-label="${t('tapeColour')}">${tapes}</div>`;
     $('inkkinds').innerHTML = pickers('inkkind', L.MARKS, ink.kind, 'mark_');
     const fill = tint() === 'fill'; $('inks').innerHTML = L.INKS.map(k => `<button data-a="ink" data-v="${k}" aria-pressed="${k === ink[tint()]}" aria-label="${t((fill ? 'fill_' : 'ink_') + k)}" style="--ink:${theme.INK[k][fill ? 1 : 0]}"></button>`).join('');
     const on = S.screen === 'teach' && S.phase !== 'paused'; $('shapebar').hidden = !on || !S.covering; $('inkbar').hidden = !on || !S.pen; $('inkclear').disabled = !S.strokes.length;
+  }
+  // ---------- Alle Werkzeuge ----------
+  /* Jedes Werkzeug mit einem Satz dazu. Antippen startet es, auch wenn es auf einer anderen Seite wohnt.
+     where: 'class' läuft in der Stunde, 'photo' bei Zuschneiden und Schwärzen, 'mask' beim Bearbeiten der Abdeckungen */
+  const TOOLBOX = [
+    ['class', 'covering', 'cover', 'covering'], ['class', 'pen', 'marker', 'marking'], ['class', 'pointer', 'laser', 'pointer'],
+    ['class', 'spot', 'spot', 'spot'], ['class', 'lens', 'aids', 'lens'], ['class', 'read', 'read', 'read'], ['class', 'swipe', 'swipe', 'swipe'],
+    ['photo', 'crop', 'crop', 'crop'], ['photo', 'warp', 'warp', 'warp'], ['photo', 'redact', 'redact', 'redact'], ['photo', 'tone', 'tone', 'tone'],
+    ['mask', 'ocr', 'text', 'ocr'], ['any', 'sheet', 'sheet', 'sheet'], ['any', 'save', 'masks', 'save']];
+  // Grund, warum ein Werkzeug gerade nicht geht. '' heißt bereit, null heißt: passt nicht zu dieser Art von Stunde.
+  function toolState([where, v]) {
+    const pair = PAIR.every(s => S.slots[s].image), any = SLOTS.some(s => S.slots[s].image);
+    if ((v === 'covering' && S.kind !== 'cover') || (v === 'swipe' && S.kind !== 'compare') || (S.kind === 'cloze' && ['photo', 'mask'].includes(where)) || (S.kind === 'cloze' && v === 'save')) return null;
+    if (!any) return 'toolPhoto';
+    if (v === 'swipe' && !pair) return 'toolPair';
+    if (where === 'any') return S.masks.length ? '' : 'toolCover';
+    return where !== 'class' || S.screen === 'teach' || (S.kind === 'cover' && !S.template) || (S.screen === 'mask' && S.masks.length) ? '' : 'toolLesson';
+  }
+  // Beispiele auf der Startseite: [Aktion, Wert, Symbol, Name]
+  const SAMPLES = [['sample', 'vocab', 'text', 'exVocab'], ['sample', 'water', 'text', 'exWater'], ['sample', 'words', 'marker', 'exWords'], ['german', '', 'text', 'startGerman'], ['scene', 'english', 'swipe', 'startEnglish'],
+    ['sample', 'mental', 'round', 'exMental'], ['demo', '', 'cover', 'startOneDemo'], ['math', '', 'swipe', 'startMath'], ['scene', 'biology', 'swipe', 'startBiology'], ['scene', 'physics', 'swipe', 'startPhysics'], ['sample', 'puzzle', 'tools', 'exPuzzle'], ['photos', '', 'photo', 'startPhotos']];
+  function paintExamples() {
+    if ($('exbox').hidden || $('exlist').lang === i18n.lang) return;
+    $('exlist').lang = i18n.lang; $('exlist').innerHTML = SAMPLES.map(([a, v, i, name]) => `<button data-a="${a}" data-v="${v}">${icon(i)}<span><b>${t(name)}</b><small>${t('about_' + (v || a))}</small></span></button>`).join('');
+  }
+  function paintToolbox() {
+    const head = { class: 'toolsClass', photo: 'toolsPhoto', mask: 'toolsOther', any: 'toolsOther' }; let last = '';
+    $('toollist').innerHTML = TOOLBOX.map(k => {
+      const why = toolState(k), h = t(head[k[0]]); if (why === null) return '';
+      const title = h === last ? '' : `<h3>${h}</h3>`; last = h;
+      return title + `<button data-a="usetool" data-v="${k[1]}" ${why ? 'disabled' : ''}>${icon(k[2])}<span><b>${t(k[3])}</b><small>${t(why || 'about_' + k[1])}</small></span></button>`;
+    }).join('');
   }
   function paintCloze() {
     const gaps = S.screen === 'gaps';
@@ -683,12 +760,47 @@
     cover1() { startLesson({ screen: 'clean', kind: 'cover' }); paint(); S.quick = true; actions.pick({ dataset: { s: 'A' } }); },
     cover1cam() { startLesson({ screen: 'clean', kind: 'cover' }); paint(); S.quick = true; actions.shoot({ dataset: { s: 'A' } }); },
     cover1pdf() { startLesson({ screen: 'clean', kind: 'cover' }); paint(); S.quick = true; actions.pickpdf({ dataset: { s: 'A' } }); },
+    // Auch aus der Hilfe heraus, dort nur auf der Startseite
+    exstart() { document.querySelectorAll('dialog[open]').forEach(d => d.close()); ideas = true; paint(); $('exbox').scrollIntoView({ block: 'start' }); $('exlist').querySelector('button').focus({ preventScroll: true }); },
+    sample(b) {
+      const { image, strokes, ...k } = examples.samples[b.dataset.v](i18n.lang === 'de'); startLesson({ ...k, text: k.text || '' });
+      if (k.kind === 'cloze') buildCloze(); else { patch('A', { ...emptySlot(), image }); S.masks = k.masks; S.strokes = strokes || []; }
+      openTeach();
+    },
     moreways() { ways = true; paint(); $('ways').querySelector('button').focus(); },
     tools(b) {
       setPref('tools', b.dataset.v === '1' ? 'few' : 'all');
-      if (simple()) { S.aid = null; S.tools = false; if (S.tool === 'warp') S.tool = 'crop'; } else if (!$('setdlg').open) toast(t('toolsHint'));
+      if (simple()) { S.aid = null; S.tools = false; if (S.tool === 'warp') S.tool = 'crop'; } 
       paint();
     },
+    toolbox() { setPref('tools', 'all'); S.more = false; paint(); paintToolbox(); $('tooldlg').showModal(); $('tooldlg').scrollTop = 0; },
+    usetool(b) {
+      const v = b.dataset.v, k = TOOLBOX.find(q => q[1] === v); if (toolState(k) !== '') return;
+      $('tooldlg').close();
+      if (k[0] === 'any') return actions[v]();
+      if (k[0] === 'class') {
+        if (S.screen === 'clean') actions.direct(); else if (S.screen === 'mask') actions.toTeach();
+        if (S.phase === 'paused') setPhase('preview');
+        if (['covering', 'pen', 'pointer'].includes(v)) { if (!S[v]) actions[v](); return; }
+        S.tools = true; if (!S.aid || S.aid.kind !== v) actions.aid(b); else paint();
+        return;
+      }
+      if (S.screen === 'teach') actions.edit();
+      if (k[0] === 'mask') { if (S.screen === 'clean') actions.toMask(); actions[v](); return; }
+      if (S.screen === 'mask') actions.toClean();
+      if (v !== 'tone') { S.tool = v; return paint(); }
+      const s = S.slots[S.side].image ? S.side : SLOTS.find(q => S.slots[q].image); S.side = s; if (!S.slots[s].raw) actions.tone({ dataset: { s } }); else paint();
+    },
+    quicklang() { actions.lang({ dataset: { v: i18n.lang === 'de' ? 'en' : 'de' } }); },
+    // Mit Auswahl ändert die Farbe diese Abdeckung, sonst gilt sie für alle neuen
+    tape(b) {
+      const v = b.dataset.v;
+      if (S.masks.some(m => m.id === S.sel)) { if (S.screen === 'mask') remember(); S.masks = L.setColor(S.masks, S.sel, v); }
+      else { setPref('tape', v); if (S.masks.length) toast(t('tapeNew')); }
+      paint();
+    },
+    coverback() { S.masks = S.removed.masks; S.removed = null; paint(); },
+    coverdel() { S.removed = { masks: S.masks, on: S.slots.A.image, b: S.slots.B.image }; S.masks = L.removeMask(S.masks, S.sel); S.sel = null; paint(); },
     tour() {
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
       shape = 'rect'; const m = examples.math(i18n.lang); startLesson({ kind: 'cover', tour: 0, slots: { A: { ...emptySlot(), ...m.slots.A, titleKey: '', example: true }, B: emptySlot(), C: emptySlot() } }); openTeach();
@@ -792,11 +904,13 @@
       S.reading = true; S.sel = null; paint();
       try {
         for (const s of list) { const r = await T.read(S.slots[s].image); if (S !== lesson || !S.reading) return; n += r.words.length; if (r.words.length) { S.words = { ...S.words, [s]: r.words }; if (s === 'A') S.ocrText = r.text; } }
-        if (!n) toast(t('ocrNone'));
+        toast(n ? t('ocrFound', { n }) : t('ocrNone'));
       } catch (e) { if (e.message === 'stopped' || S !== lesson) return; toast(t('ocrFail')); }
       S.reading = false; paint();
     },
-    ocrtext() { const text = S.ocrText.slice(0, 3000); startLesson({ screen: 'text', kind: 'cloze', text }); paint(); toast(t('ocrCheck')); },
+    // Der Lückentext ist eine neue Stunde ohne Foto. Gibt es schon etwas zu verlieren, fragt die App vorher
+    ocrtext() { if (S.masks.length || S.pages.length > 1) $('gapdlg').showModal(); else actions.gapsgo(); },
+    gapsgo() { if ($('gapdlg').open) $('gapdlg').close(); const text = S.ocrText.slice(0, 3000); startLesson({ screen: 'text', kind: 'cloze', text }); paint(); toast(t('ocrCheck')); },
     phototext() { $('textfile').value = ''; $('textfile').click(); },
     undo() { const u = S.undo.pop(); if (u) { S.slots = u.slots; S.masks = u.masks; S.strokes = u.strokes; S.third = u.third; S.sel = null; if (!used().includes(S.side)) S.side = 'A'; paint(); } },
     rotate(b) {
@@ -877,6 +991,7 @@
   document.addEventListener('keydown', e => {
     if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     if (S.screen === 'mask' && S.sel && (e.key === 'Delete' || e.key === 'Backspace') && !e.target.closest('input,textarea')) return actions.remove();
+    if (S.screen === 'teach' && S.sel && (e.key === 'Delete' || e.key === 'Backspace')) return actions.coverdel();
     if (S.screen !== 'teach' || !keys[e.key] || (e.key === ' ' && e.target.closest('button'))) return;
     e.preventDefault(); actions[keys[e.key]]();
   });

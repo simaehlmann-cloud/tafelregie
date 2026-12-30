@@ -14,6 +14,7 @@
   <span id="status" role="status"></span>
   <button id="out" data-a="output"></button>
   <button id="quit" data-a="end" data-t="end"></button>
+  <button id="langquick" data-a="quicklang"></button>
   <button id="settings" data-a="settings" data-i="settings" data-l="settings"></button>
 </header>
 
@@ -32,10 +33,10 @@
       <button class="big" data-a="compare"><b data-t="startCompare"></b><span data-t="startCompareSub"></span></button>
       <button class="big" data-a="cloze"><b data-t="startCloze"></b><span data-t="startClozeSub"></span></button>
     </div>
-    <h2 data-t="examples"></h2>
-    <div class="examples"><button data-a="demo" data-t="startOneDemo"></button><button data-a="math" data-t="startMath"></button><button data-a="german" data-t="startGerman"></button><button data-a="scene" data-v="english" data-t="startEnglish"></button><button data-a="scene" data-v="biology" data-t="startBiology"></button><button data-a="scene" data-v="physics" data-t="startPhysics"></button><button data-a="photos" data-t="startPhotos"></button></div>
     <div id="templates" class="list"></div>
     </div>
+    <button id="exstart" class="wide" data-a="exstart" data-i="bulb" data-t="exStart" aria-expanded="false"></button>
+    <div id="exbox"><h2 data-t="exStart"></h2><div id="exlist" class="cards"></div></div>
     <p class="note" data-t="volatile"></p>
     <div class="links"><button data-a="settings" data-t="settings"></button><button data-a="read" data-v="help" data-t="set_help"></button><button data-a="read" data-v="privacy" data-t="set_privacy"></button><button data-a="read" data-v="imprint" data-t="set_imprint"></button></div>
   </div>
@@ -62,11 +63,12 @@
     </div>
     <div class="tools mask">
       <div id="shapes" class="seg" role="group" data-l="shape"></div>
+      <div id="tapes" class="dots" role="group" data-l="tapeColour"></div>
       <button data-a="undo" data-i="undo" data-t="undo"></button>
       <button id="ocr" class="extra" data-a="ocr" data-t="ocr"></button><button id="ocrtext" class="extra" data-a="ocrtext" data-t="ocrText"></button>
       <button id="save" class="extra" data-a="save" data-t="save"></button><button id="keep1" data-a="keep" data-t="keep"></button><button id="sheet1" class="extra" data-a="sheet" data-t="sheet"></button>
     </div>
-    <button class="onlysimple" data-a="tools" data-v="0" data-i="aids" data-t="toolsMore"></button>
+    <button id="allprep" data-a="toolbox" data-i="tools" data-t="toolsMore"></button>
     <div id="selbar" class="mask"><span data-t="belongs"></span><span id="stepchips"></span><button data-a="earlier" data-t="earlier"></button><button data-a="later" data-t="later"></button><button data-a="remove" data-t="remove"></button></div>
     <p id="hint"></p>
   </div>
@@ -91,11 +93,11 @@
     <div class="seg" id="mode" role="group"><button data-a="mode" data-v="0" data-t="together"></button><button data-a="mode" data-v="1" data-t="staggered"></button></div>
     <button id="all" data-a="all" data-i="eye"></button><button id="showc" data-a="showc" data-i="eye"></button><button id="bank" data-a="bank" data-i="text" data-t="bank"></button>
     <button id="photoedit" data-a="photoedit" data-i="crop" data-t="photoEdit"></button><button id="edit" data-a="edit" data-i="masks"></button>
-    <button id="newphoto2" data-a="newphoto" data-i="photo" data-t="newPhoto"></button><button id="droppage" data-a="droppage" data-i="end"></button><button data-a="keep" data-i="save" data-t="keep"></button><button id="sheet4" data-a="sheet" data-i="sheet" data-t="sheet"></button><button class="onlysimple" data-a="tools" data-v="0" data-i="aids" data-t="toolsMore"></button><button data-a="settings" data-i="settings" data-t="settings"></button>
+    <button id="newphoto2" data-a="newphoto" data-i="photo" data-t="newPhoto"></button><button id="droppage" data-a="droppage" data-i="end"></button><button data-a="keep" data-i="save" data-t="keep"></button><button id="sheet4" data-a="sheet" data-i="sheet" data-t="sheet"></button><button data-a="toolbox" data-i="tools" data-t="toolsMore"></button><button data-a="settings" data-i="settings" data-t="settings"></button>
   </div>
   <div id="coach" role="status" hidden><p id="coachtext"></p><button id="coachend" data-a="tourend"></button></div>
   <div id="shapebar" class="toolbar" role="group" data-l="shape" hidden></div>
-  <div id="inkbar" class="toolbar" role="group" data-l="marking" hidden><div id="inkkinds" class="seg" role="group" data-l="marking"></div><div id="inks" role="group" data-l="colour"></div><button id="inkclear" data-a="inkclear" data-t="inkClear"></button></div>
+  <div id="inkbar" class="toolbar" role="group" data-l="marking" hidden><div id="inkkinds" class="seg" role="group" data-l="marking"></div><div id="inks" class="dots" role="group" data-l="colour"></div><button id="inkclear" data-a="inkclear" data-t="inkClear"></button></div>
   <div id="aidbar" role="group" data-l="aids" hidden><button data-a="aid" data-v="spot" data-t="spot"></button><button data-a="aid" data-v="lens" data-t="lens"></button><button data-a="aid" data-v="read" data-t="read"></button><button id="swipe" data-a="aid" data-v="swipe" data-t="swipe"></button>
     <button class="read" data-a="readmove" data-v="-1" data-l="readUp">↑</button><button class="read" data-a="readmove" data-v="1" data-l="readDown">↓</button><button id="readkeep" class="read" data-a="readkeep" data-t="readKeep"></button></div>
   <div class="dock">
@@ -118,8 +120,10 @@
   </div>
 </main>
 
-<dialog id="textdlg" class="wide" aria-labelledby="texth"><h2 id="texth"></h2><div id="textbody" tabindex="0"></div><div class="row"><button class="primary" data-a="closedlg" data-t="close"></button></div></dialog>
+<dialog id="textdlg" class="wide" aria-labelledby="texth"><h2 id="texth"></h2><div id="textbody" tabindex="0"></div><div class="row"><button id="helpex" data-a="exstart" data-i="bulb" data-t="exStart"></button><button class="primary" data-a="closedlg" data-t="close"></button></div></dialog>
 <dialog id="setdlg" aria-labelledby="seth"><h2 id="seth" data-t="settings"></h2><div id="setbody"></div><div class="stack"><button class="primary" data-a="closedlg" data-t="close"></button></div></dialog>
+<dialog id="tooldlg" aria-labelledby="toolh"><h2 id="toolh" data-t="toolsMore"></h2><p data-t="toolboxHint"></p><div id="toollist" class="cards"></div><div class="stack"><button data-a="closedlg" data-t="close"></button></div></dialog>
+<dialog id="gapdlg" aria-labelledby="gaph"><h2 id="gaph" data-t="gapTitle"></h2><p data-t="gapText"></p><div class="stack"><button class="primary" data-a="gapsgo" data-t="gapGo"></button><button data-a="closedlg" data-t="cancel"></button></div></dialog>
 <dialog id="adddlg" aria-labelledby="addh"><h2 id="addh" data-t="newPhoto"></h2>
   <div class="stack"><button data-a="addphoto" data-v="shoot" data-i="photo" data-t="shoot"></button><button data-a="addphoto" data-v="pick" data-i="gallery" data-t="pick"></button><button data-a="addphoto" data-v="pickpdf" data-i="sheet" data-t="addPdf"></button><button data-a="closedlg" data-t="cancel"></button></div></dialog>
 <dialog id="outdlg" aria-labelledby="outh"><h2 id="outh" data-t="outTitle"></h2><div id="outbody"></div></dialog>
@@ -161,6 +165,7 @@
 <script src="examples/mathe.js"></script>
 <script src="examples/deutsch.js"></script>
 <script src="examples/weitere.js"></script>
+<script src="examples/alltag.js"></script>
 <script src="examples/heftfotos.js"></script>
 <script src="js/app.js"></script>
 </body>

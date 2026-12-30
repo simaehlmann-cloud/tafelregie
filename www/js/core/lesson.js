@@ -3,7 +3,7 @@
    Rechtecke sind [x, y, Breite, Höhe] relativ zum Bild, 0 bis 1, Nullpunkt oben links. */
 (function (root) {
   'use strict';
-  const MIN = 0.015;
+  const MIN = 0.004; // Eine Textzeile auf einem ganzen Blatt ist oft nur 1 % hoch. Gegen versehentliche Striche prüft die Oberfläche die Größe auf dem Schirm
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
   // ---------- Geometrie ----------
@@ -126,8 +126,12 @@
     }
     return best || mid;
   }
-  const shapeOnly = m => m.shape === 'free' ? { shape: 'free', pts: m.pts.map(p => [...p]) } : m.shape === 'round' ? { shape: 'round' } : {};
-  const goodShape = m => m.shape === undefined || m.shape === 'round' || (m.shape === 'free' && Array.isArray(m.pts) && m.pts.length > 2 && m.pts.length <= 1200 && m.pts.every(p => Array.isArray(p) && p.length === 2 && p.every(v => Number.isFinite(v) && v >= 0 && v <= 1)));
+  // Farbe einer Abdeckung. Ohne Angabe gilt die übliche Klebestreifenfarbe.
+  const TAPES = ['orange', 'blue', 'green', 'pink', 'violet', 'grey'], goodColor = c => c === undefined || TAPES.includes(c);
+  const setColor = (masks, id, color) => masks.map(m => m.id === id ? { ...m, color: color === 'orange' ? undefined : color } : m);
+  // Form und Farbe ohne alles andere, für Kopien, Schablonen und Speichern
+  const shapeOnly = m => ({ ...(m.shape === 'free' ? { shape: 'free', pts: m.pts.map(p => [...p]) } : m.shape === 'round' ? { shape: 'round' } : {}), ...(m.color && m.color !== 'orange' && goodColor(m.color) ? { color: m.color } : {}) });
+  const goodShape = m => goodColor(m.color) && (m.shape === undefined || m.shape === 'round' || (m.shape === 'free' && Array.isArray(m.pts) && m.pts.length > 2 && m.pts.length <= 1200 && m.pts.every(p => Array.isArray(p) && p.length === 2 && p.every(v => Number.isFinite(v) && v >= 0 && v <= 1))));
   // Nicht rechteckige Abdeckung mit einer Punktabbildung übertragen. null = liegt außerhalb.
   const remap = (m, f) => { const k = freeform(outline(m).map(p => f(...p))); return k && { ...m, ...k }; };
 
@@ -247,7 +251,7 @@
   }
   const panView = (v, dx, dy, p) => clampView({ scale: v.scale, cx: v.cx - dx / p.image[2], cy: v.cy - dy / p.image[3] });
 
-  const api = { SHAPES, MARKS, INKS, outline, clip, freeform, drawn, covers, anchor, shapeOnly, goodShape, twoPoint, mapMarks, goodMark, clamp, rectFromPoints, bigEnough, moveRect, rotateRect, cropRect, contains, stepNumbers, compact, suggestStep,
+  const api = { TAPES, setColor, SHAPES, MARKS, INKS, outline, clip, freeform, drawn, covers, anchor, shapeOnly, goodShape, twoPoint, mapMarks, goodMark, clamp, rectFromPoints, bigEnough, moveRect, rotateRect, cropRect, contains, stepNumbers, compact, suggestStep,
     addMask, removeMask, setRect, setStep, moveStep, rotateMasks, cropMasks, quadMap, goodQuad, warpRect, warpMasks, insetQuad, closed, isOpen, nextIds, next, back, tap,
     toggleStep, coverAll, revealAll, progress, clampView, along, zoomView, panView, tight };
   root.TR = root.TR || {};

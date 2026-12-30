@@ -23,6 +23,16 @@
     }
     const px = r => [box[0] + r[0] * box[2], box[1] + r[1] * box[3], r[2] * box[2], r[3] * box[3]];
     const corners = r => { const [a, b, w, h] = px(r); return [[a, b], [a + w, b], [a, b + h], [a + w, b + h]]; };
+    // Das Wort unter dem Finger, sonst das nächste in höchstens 10 Pixeln. Überlappen sich zwei, gewinnt das mit der näheren Mitte. Verdeckte zählen nicht.
+    function wordAt(s, u, v) {
+      const a = box[0] + u * box[2], b = box[1] + v * box[3]; let best = null, least = Infinity;
+      for (const k of s.words || []) {
+        const [x, y, w, h] = px(k.rect), dx = Math.max(x - a, 0, a - x - w), dy = Math.max(y - b, 0, b - y - h), out = Math.hypot(dx, dy); if (out > 10 || hidden(s, k)) continue;
+        const d = out * 100 + Math.abs(b - y - h / 2) / h + Math.abs(a - x - w / 2) / w; if (d < least) { least = d; best = k; }
+      }
+      return best;
+    }
+    const hidden = (s, k) => s.masks.some(m => L.covers(m, k.rect[0] + k.rect[2] / 2, k.rect[1] + k.rect[3] / 2));
     function draw() {
       const d = layout(), s = api.get(), x = cv.getContext('2d');
       x.setTransform(d, 0, 0, d, 0, 0);
@@ -31,9 +41,13 @@
       x.imageSmoothingQuality = 'high'; x.drawImage(s.image, ...box);
       const live = drag && drag.rect;
       if (s.tool === 'mask') {
-        x.strokeStyle = C.brand; x.lineWidth = 1; x.setLineDash([3, 3]); for (const k of s.words || []) x.strokeRect(...px(k.rect)); x.setLineDash([]);
+        // Erkannte Wörter: heller Ton und Strich darunter, damit die Schrift lesbar bleibt. Schon Verdecktes bekommt keinen
+        for (const k of s.words || []) {
+          if (hidden(s, k)) continue;
+          const [a, b, w, h] = px(k.rect); x.fillStyle = 'rgba(31,122,92,.13)'; x.fillRect(a, b, w, h); x.fillStyle = C.brand; x.fillRect(a, b + h - 1.5, w, 1.5);
+        }
         for (const m of s.masks) mask(x, drag && drag.id === m.id && live ? { ...m, rect: live } : m, m.step, m.id === s.sel);
-        if (live && !drag.id) mask(x, { rect: live, ...drag.form }, '', true);
+        if (live && !drag.id) mask(x, { rect: live, ...drag.form, color: s.color }, '', true);
         return;
       }
       x.fillStyle = '#000';
@@ -55,17 +69,17 @@
         for (const [cx, cy] of [[a, b], [a + w, b], [a, b + h], [a + w, b + h]]) dot(x, cx, cy);
       }
     }
-    function dot(x, a, b) {
-      x.beginPath(); x.arc(a, b, 9, 0, 7); x.fillStyle = C.brand; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+    function dot(x, a, b, size) {
+      x.beginPath(); x.arc(a, b, size || 9, 0, 7); x.fillStyle = C.brand; x.fill(); x.lineWidth = size < 7 ? 1.5 : 3; x.strokeStyle = '#fff'; x.stroke();
     }
     function mask(x, m, n, on) {
       const r = m.rect, k = L.anchor(m), h = k.h * box[3];
       window.TR.render.trace(x, m, box, 0);
-      x.globalAlpha = 0.72; x.fillStyle = C.mask; x.fill(); x.globalAlpha = 1;
-      x.strokeStyle = on ? C.brand : C.edge; x.lineWidth = on ? 3 : 1.5; x.stroke();
-      x.fillStyle = C.text; x.font = `700 ${Math.max(13, Math.min(26, h * 0.7))}px Andika, sans-serif`;
+      const [fill, edge] = window.TR.theme.tape(m.color); x.globalAlpha = 0.72; x.fillStyle = fill; x.fill(); x.globalAlpha = 1;
+      x.strokeStyle = on ? C.brand : edge; x.lineWidth = on ? 3 : 1.5; x.stroke();
+      x.fillStyle = C.text; x.font = `700 ${Math.max(8, Math.min(26, h * 0.7))}px Andika, sans-serif`;
       x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, box[0] + k.x * box[2], box[1] + k.y * box[3] + 1);
-      if (on && n) corners(r).forEach(c => dot(x, ...c));
+      if (on && n) corners(r).forEach(c => dot(x, ...c, Math.min(9, Math.max(4, r[3] * box[3] * 0.3))));
     }
     const at = e => { const r = css(); return [(e.clientX - r.left - box[0]) / box[2], (e.clientY - r.top - box[1]) / box[3], e.clientX - r.left, e.clientY - r.top]; };
     const opposite = (r, i) => [i % 2 ? r[0] : r[0] + r[2], i > 1 ? r[1] : r[1] + r[3]];
@@ -85,7 +99,7 @@
       pid = e.pointerId;
       if (s.hand) { drag = { hand: true }; return; }
       const [u, v] = at(e);
-      drag = { u, v, x: e.clientX, y: e.clientY, moved: false };
+      drag = { u, v, tap: [u, v], x: e.clientX, y: e.clientY, moved: false };
       if (s.tool === 'warp') {
         const q = s.quad || L.insetQuad(s.crop), d = q.map(([a, b]) => Math.hypot(box[0] + a * box[2] - (e.clientX - css().left), box[1] + b * box[3] - (e.clientY - css().top))), i = d.indexOf(Math.min(...d));
         // Die nächste Ecke folgt dem Finger mit festem Abstand. So verdeckt er sie nicht.
@@ -130,10 +144,10 @@
       if (!d || d.hand) return;
       const s = api.get();
       if (d.warp !== undefined) { if (ok && d.quad) { if (L.goodQuad(d.quad)) api.commit(slot, 'warp', d.quad); else api.badQuad(); } draw(); return; }
-      if (ok && !d.moved) { if (s.tool === 'mask') { const w = !d.id && (s.words || []).find(k => L.contains(k.rect, d.u, d.v, 0.004)); if (w && !s.sel) api.commit(slot, 'mask', w.rect); else api.select(d.id || null); } draw(); return; }
+      if (ok && !d.moved) { if (s.tool === 'mask') { const w = !s.masks.some(m => L.covers(m, ...d.tap)) && wordAt(s, ...d.tap); if (w) api.commit(slot, 'mask', w.rect); else api.select(d.id || null); } draw(); return; }
       if (ok && d.rect) {
-        const min = s.tool === 'crop' ? 0.08 : 0.015;
-        if (d.rect[2] < min || d.rect[3] < min) api.tooSmall();
+        const crop = s.tool === 'crop', [, , w, h] = px(d.rect);
+        if (crop ? d.rect[2] < 0.08 || d.rect[3] < 0.08 : !L.bigEnough(d.rect) || (!d.from && Math.min(w, h) < 6)) api.tooSmall();
         else api.commit(slot, d.id ? 'move' : s.tool, d.rect, d.id, d.form);
       }
       draw();

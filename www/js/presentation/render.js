@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const L = window.TR.lesson;
-  const C = window.TR.theme.now, INK = window.TR.theme.INK, FONT = 'Andika, "Trebuchet MS", sans-serif';
+  const C = window.TR.theme.now, INK = window.TR.theme.INK, colours = window.TR.theme.tape, FONT = 'Andika, "Trebuchet MS", sans-serif';
 
   function wrap(x, text, max) {
     const lines = []; let line = '';
@@ -65,10 +65,10 @@
         const a = Math.floor(ix + m.rect[0] * iw) - 1, b = Math.floor(iy + m.rect[1] * ih) - 1;
         const c = Math.ceil(ix + (m.rect[0] + m.rect[2]) * iw) + 1, d = Math.ceil(iy + (m.rect[1] + m.rect[3]) * ih) + 1;
         if (m.shape) form(x, m, [ix, iy, iw, ih], !L.isOpen(state, m.id) ? 'closed' : state.last.includes(m.id) ? 'last' : '', u);
-        else if (!L.isOpen(state, m.id)) tape(x, a, b, c - a, d - b, m.step, u);
+        else if (!L.isOpen(state, m.id)) tape(x, a, b, c - a, d - b, m.step, u, colours(m.color));
         else if (state.last.includes(m.id)) {
           const t = Math.max(3, u * 0.007);
-          x.strokeStyle = C.edge; x.lineWidth = t; x.strokeRect(a - t / 2, b - t / 2, c - a + t, d - b + t);
+          x.strokeStyle = colours(m.color)[1]; x.lineWidth = t; x.strokeRect(a - t / 2, b - t / 2, c - a + t, d - b + t);
         }
       }
       for (const p of marks) if (!p.keep) mark(x, p, ix, iy, iw, ih, thin);
@@ -185,9 +185,9 @@
   // Runde und freie Abdeckung, zu oder gerade geöffnet
   function form(x, m, box, state, u) {
     if (!state) return;
-    x.lineJoin = 'round'; trace(x, m, box, 1.5);
-    if (state === 'last') { x.strokeStyle = C.edge; x.lineWidth = Math.max(3, u * 0.007); x.stroke(); return; }
-    x.fillStyle = C.mask; x.fill(); x.strokeStyle = C.edge; x.lineWidth = Math.max(3, u * 0.003); x.stroke();
+    const [fill, edge] = colours(m.color); x.lineJoin = 'round'; trace(x, m, box, 1.5);
+    if (state === 'last') { x.strokeStyle = edge; x.lineWidth = Math.max(3, u * 0.007); x.stroke(); return; }
+    x.fillStyle = fill; x.fill(); x.strokeStyle = edge; x.lineWidth = Math.max(3, u * 0.003); x.stroke();
     const k = L.anchor(m), a = k.x, b = k.y, w = k.w, h = k.h * box[3];
     x.fillStyle = C.text; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = `700 ${Math.max(10, Math.min(h * 0.6, w * box[2] * 0.5, u * 0.05))}px ${FONT}`;
@@ -201,9 +201,9 @@
     if (pts.length === 1) x.lineTo(ix + pts[0][0] * iw + 0.1, iy + pts[0][1] * ih);
     x.stroke();
   }
-  function tape(x, a, b, w, h, step, u) {
-    x.fillStyle = C.mask; x.fillRect(a, b, w, h);
-    x.strokeStyle = C.edge; x.lineWidth = Math.max(1, u * 0.002);
+  function tape(x, a, b, w, h, step, u, [fill, edge]) {
+    x.fillStyle = fill; x.fillRect(a, b, w, h);
+    x.strokeStyle = edge; x.lineWidth = Math.max(1, u * 0.002);
     x.strokeRect(a + x.lineWidth / 2, b + x.lineWidth / 2, w - x.lineWidth, h - x.lineWidth);
     x.fillStyle = C.text; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = `700 ${Math.max(10, Math.min(h * 0.6, w * 0.5, u * 0.05))}px ${FONT}`;

@@ -27,3 +27,5 @@ test('Markierungen: prüfen und mitdrehen', () => {
   assert.deepEqual(L.mapMarks([k], 'A', (u, v) => [1 - v, u], 1)[0].pts, [[0.8, 0.1], [0.8, 0.5]]); assert.equal(L.mapMarks([k], 'A', (u, v) => [u + 2, v], 1).length, 0); assert.equal(L.mapMarks([k], 'B', () => [9, 9], 1)[0], k);
 });
 test('Langes Umfahren bleibt klein genug zum Speichern', () => { const pts = Array.from({ length: 6000 }, (_, i) => [0.5 + (0.1 + (i % 40) / 130) * Math.cos(i / 90), 0.5 + (0.1 + (i % 40) / 130) * Math.sin(i / 90)]), k = L.drawn('free', pts, 1); assert.ok(k.pts.length <= 300 && L.goodShape(k)); });
+
+test('Eine Textzeile auf einem ganzen Blatt lässt sich verdecken', () => { const r = L.addMask([], 'A', [0.1, 0.4, 0.06, 0.009], { color: 'blue' }); assert.ok(r.id); assert.equal(r.masks[0].color, 'blue'); assert.ok(V.read(JSON.parse(JSON.stringify(V.make(r.masks, false)))).masks[0].color === 'blue'); });

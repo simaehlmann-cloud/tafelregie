@@ -7,7 +7,7 @@
     const ids = new Map(masks.map((m, i) => [m.id, 'm' + (i + 1)]));
     const slots = ['A', 'B', 'C'].filter(s => masks.some(m => m.slot === s));
     return { schemaVersion: 1, layout: slots.length > 1 ? 'sideBySide' : 'single', slots,
-      masks: masks.map(m => ({ id: ids.get(m.id), slot: m.slot, rect: m.rect.map(round), ...(m.shape === 'free' ? { shape: 'free', pts: m.pts.map(p => p.map(round)) } : m.shape ? { shape: m.shape } : {}) })),
+      masks: masks.map(m => ({ id: ids.get(m.id), slot: m.slot, rect: m.rect.map(round), ...S.shapeOnly(m), ...(m.shape === 'free' ? { pts: m.pts.map(p => p.map(round)) } : {}) })),
       steps: [...new Set(masks.map(m => m.step))].sort((a, b) => a - b).map((n, i) =>
         ({ id: 's' + (i + 1), members: masks.filter(m => m.step === n).map(m => ids.get(m.id)), mode: staggered ? 'staggered' : 'parallel' })) };
   }

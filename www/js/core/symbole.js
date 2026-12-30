@@ -3,6 +3,12 @@
   'use strict';
   const P = {
     cover: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="6.5" y="9" width="11" height="6" fill="currentColor" stroke="none"/>',
+    tools: '<rect x="4" y="4" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1"/>',
+    bulb: '<path d="M9 18h6M10 21h4M8.500 15c-2-1.500-3-3.200-3-5.500a6.500 6.500 0 0113 0c0 2.300-1 4-3 5.500z"/>',
+    bin: '<path d="M4 7h16M9.500 7V4h5v3M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/>',
+    spot: '<rect x="3" y="4" width="18" height="16" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="8" y="9" width="8" height="5" fill="none"/>',
+    read: '<path d="M4 5h16M4 19h16" stroke-dasharray="2 3"/><rect x="3" y="9" width="18" height="6"/>',
+    swipe: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 3v18M8.500 10l-2 2 2 2M15.500 10l2 2-2 2"/>',
     rect: '<rect x="3.500" y="6" width="17" height="12"/>',
     round: '<circle cx="12" cy="12" r="8"/>',
     free: '<path d="M5 8c2-5 7-2 9-3s6 2 5 6 2 5-1 8-6-1-9 1-6-2-5-5-1-4 1-7z"/>',
