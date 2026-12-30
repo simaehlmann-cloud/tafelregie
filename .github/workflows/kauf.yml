@@ -1,0 +1,38 @@
+name: Kaufprobe
+
+# Prüft den Kauf mit Apples Testumgebung für StoreKit, ohne Apple-Konto und ohne echtes Geld.
+# Neuere Simulatoren (ab iOS 26.4) übernehmen die Testdaten auf der Kommandozeile teils nicht, deshalb iOS 26.1 oder 26.2.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['plugins-src/cordova-plugin-zeigewerk-kauf/**', 'tests/ios/kauf/**', '.github/workflows/kauf.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  kauf:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: which xcodegen || brew install xcodegen
+      - run: xcodegen generate
+        working-directory: tests/ios/kauf
+      - name: Kauf, Genehmigung, Erstattung
+        working-directory: tests/ios/kauf
+        run: |
+          ls -d /Applications/Xcode*.app; xcrun simctl list runtimes; xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          for v in ('26-2', '26-1', '26-0', '18-6', '18-5'):
+              for r, l in d.items():
+                  if r.endswith('iOS-' + v) or 'iOS-' + v + '-' in r:
+                      for g in l:
+                          if g['name'].startswith('iPhone'): print(g['udid']); print(r, g['name'], file=sys.stderr); sys.exit()
+          ")
+          [ -n "$ID" ] || { echo '::error::Kein passender Simulator.'; exit 1; }
+          set -o pipefail
+          xcodebuild test -project KaufProbe.xcodeproj -scheme KaufProbe -destination "id=$ID" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error|warning: .*Vollversion|Test Case|Executed|XCTAssert|FAILED|SUCCEEDED"

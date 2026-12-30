@@ -1,0 +1,1 @@
+{ "name": "cordova-plugin-zeigewerk-kauf", "version": "1.0.0", "description": "Kauf der Vollversion über StoreKit 2", "cordova": { "id": "cordova-plugin-zeigewerk-kauf", "platforms": ["ios"] }, "license": "UNLICENSED", "private": true }

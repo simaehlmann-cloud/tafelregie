@@ -1,0 +1,21 @@
+{
+  "identifier" : "5A6E31C2",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6853195882",
+      "localizations" : [
+        { "description" : "Alle Werkzeuge, einmal kaufen, kein Abo", "displayName" : "Vollversion", "locale" : "de" },
+        { "description" : "All tools, one-time purchase", "displayName" : "Full version", "locale" : "en_US" }
+      ],
+      "productID" : "de.wisdompeak.zeigewerk.vollversion",
+      "referenceName" : "Vollversion",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : { "_locale" : "de", "_storefront" : "DEU" },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

@@ -1,0 +1,20 @@
+# Prüft Vollversion.swift mit Apples Testumgebung für StoreKit. Kein echter Kauf, kein Apple-Konto.
+name: KaufProbe
+options: { deploymentTarget: { iOS: "16.0" } }
+targets:
+  KaufProbe:
+    type: application
+    platform: iOS
+    sources: [App.swift, ../../../plugins-src/cordova-plugin-zeigewerk-kauf/src/ios/Vollversion.swift]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: de.wisdompeak.zeigewerk.kaufprobe, GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO, SWIFT_VERSION: "5.0" } }
+  KaufTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [KaufTests.swift, { path: Zeigewerk.storekit, buildPhase: resources }]
+    dependencies: [{ target: KaufProbe }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO, SWIFT_VERSION: "5.0" } }
+schemes:
+  KaufProbe:
+    build: { targets: { KaufProbe: all, KaufTests: [test] } }
+    test: { targets: [KaufTests], storeKitConfiguration: Zeigewerk.storekit }
+    run: { storeKitConfiguration: Zeigewerk.storekit }

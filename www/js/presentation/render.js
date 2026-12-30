@@ -45,7 +45,7 @@
       const bw = tw - (count ? pad : 0), a = w - pad - bw, b = pad * 0.6; x.fillStyle = clock.done ? C.pen : C.brand; x.fillRect(a, b, bw, big * 1.35);
       x.fillStyle = '#fff'; x.font = `700 ${big}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(clock.text, a + bw / 2, b + big * 0.72); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = C.text; y = Math.max(y, b + big * 1.35);
     }
-    y = prompt || clock ? y + (head.lines.length - 1) * head.size * 1.2 + pad : 0; // ohne Überschrift gehört dem Bild die ganze Fläche
+    y = prompt || clock ? y + Math.max(0, head.lines.length - 1) * head.size * 1.2 + pad : 0; // ohne Überschrift gehört dem Bild die ganze Fläche
 
     if (scene.bank && scene.bank.length) {
       const size = Math.max(12, u * 0.036), step = size * 1.5;
