@@ -27,6 +27,20 @@ async function get(path) {
     const beta = rel('buildBetaDetail'), v = rel('preReleaseVersion');
     console.log(`Version ${v ? v.attributes.version : '?'} Build ${b.attributes.version}: Verarbeitung ${b.attributes.processingState}, intern ${beta ? beta.attributes.internalBuildState : '?'}, hochgeladen ${b.attributes.uploadedDate}`);
   }
+  // Kauf der Vollversion: Stimmt die Kennung, und was fehlt Apple noch?
+  const KAUF = 'de.wisdompeak.zeigewerk.vollversion', kaeufe = await get(`apps/${app.id}/inAppPurchasesV2?limit=50`).catch(e => ({ data: [], fehler: e.message }));
+  if (kaeufe.fehler) console.log('Käufe nicht abrufbar: ' + kaeufe.fehler);
+  for (const { id, attributes: k } of kaeufe.data) {
+    console.log(`Kauf ${k.name}: ${k.productId}, ${k.inAppPurchaseType}, Stand ${k.state}${k.productId === KAUF ? '' : ' ACHTUNG, die App erwartet ' + KAUF}`);
+    const texte = await get(`../v2/inAppPurchases/${id}/inAppPurchaseLocalizations`).catch(e => ({ data: [], fehler: e.message }));
+    for (const { attributes: l } of texte.data) console.log(`  ${l.locale}: ${l.name} | ${l.description}`);
+    if (texte.fehler) console.log('  Texte nicht abrufbar: ' + texte.fehler);
+    const preis = await get(`inAppPurchasePriceSchedules/${id}/manualPrices?include=inAppPurchasePricePoint,territory&limit=50`).catch(e => ({ data: [], fehler: e.message }));
+    for (const p of preis.included || []) if (p.type === 'inAppPurchasePricePoints') console.log(`  Preis: ${p.attributes.customerPrice}`);
+    for (const p of preis.included || []) if (p.type === 'territories') console.log(`  Grundland: ${p.id} ${p.attributes.currency}`);
+    if (preis.fehler) console.log('  Preis nicht abrufbar: ' + preis.fehler);
+  }
+  if (!kaeufe.data.length && !kaeufe.fehler) console.log('Noch kein Kauf angelegt.');
   for (const g of (await get(`apps/${app.id}/betaGroups?limit=20`)).data)
     console.log(`Gruppe ${g.attributes.isInternalGroup ? 'intern' : 'extern'}, alle Builds automatisch: ${!!g.attributes.hasAccessToAllBuilds}`);
 })().catch(e => { console.error('::error::' + e.message); process.exit(1); });
