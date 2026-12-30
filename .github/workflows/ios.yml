@@ -36,10 +36,12 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - name: Bedienung im Browser
-        run: printf '%s\n' browser start simple lessons pdf shapes edit | xargs -P 3 -I{} npm run test:{}
+        run: printf '%s\n' browser start simple lessons pdf shapes edit more | xargs -P 3 -I{} npm run test:{}
 
   ios:
     needs: pruefungen
+    # Die Probe läuft auch bei roten Prüfungen, sie sagt etwas anderes aus. Hochgeladen wird nur, wenn alle grün sind.
+    if: ${{ !cancelled() && (needs.pruefungen.result == 'success' || inputs.ziel == 'probe') }}
     # Feste Xcode-Hauptversion. Apple verlangt ab April 2027 mindestens das iOS-27-SDK.
     # Für xcode-27 fehlen bei GitHub zeitweise Macs, der Lauf bricht dann nach 15 Minuten ab.
     # Mit 26 fehlt die Anmeldung der Zweitanzeige nach neuem iOS-27-Verfahren.
