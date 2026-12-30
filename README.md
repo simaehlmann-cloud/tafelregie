@@ -110,7 +110,7 @@ Entwurf „Tafel“: Tafelgrün mit apricotfarbenen Klebestreifen. Alle Farben s
 
 ## Noch nicht enthalten
 
-Die Rechtstexte sind eingebaut, aber nicht juristisch geprüft. Aus Etappe C: Bildfolgen.
+Die Rechtstexte sind eingebaut, aber nicht juristisch geprüft. Support, Datenschutz und Impressum im Web (Repo simaehlmann-cloud.github.io, Ordner `rechtliches/zeigewerk/`) erzeugt `node tools/rechtsseiten.js ../simaehlmann-cloud.github.io` aus denselben Texten. Nach jeder Änderung an `rechtliches.js` neu erzeugen. Aus Etappe C: Bildfolgen.
 
 ## Offene Risiken
 
