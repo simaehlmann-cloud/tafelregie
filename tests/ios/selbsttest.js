@@ -45,6 +45,11 @@
       if (missing.length) throw new Error('fehlt: ' + missing.join(', ') + ' | gelesen: ' + words.map(k => k.text).join(' '));
       return words.length + ' Wörter in ' + Math.round(performance.now() - begin) + ' ms';
     }, 90000);
+    // Gekauft wird hier nichts. Geprüft wird nur, dass StoreKit antwortet und ohne Kauf nichts freigeschaltet ist.
+    await step('Kaufstand', async () => {
+      const s = await new Promise((ok, no) => window.ZeigewerkKauf.watch(ok, no)); if (s.state !== 'none' || window.TR.shop.owned) throw new Error(JSON.stringify(s));
+      return s.state + ', Preis: ' + await new Promise(ok => window.ZeigewerkKauf.price(ok, ok));
+    }, 40000);
     await step('Zweitanzeige anmelden', async () => { window.TafelRegieDisplay.connect(() => {}); await call('neutral', [1]); await call('close', []); });
     await step('Skriptfehler', () => { if (errors.length) throw new Error(errors.join(' | ')); });
     await step('fertig', () => true);

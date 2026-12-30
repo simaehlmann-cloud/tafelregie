@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plugin id="cordova-plugin-zeigewerk-kauf" version="1.0.0" xmlns="http://apache.org/cordova/ns/plugins/1.0">
+  <name>Zeigewerk Kauf</name>
+  <platform name="ios">
+    <js-module src="www/kauf.js" name="kauf"><clobbers target="ZeigewerkKauf" /></js-module>
+    <config-file target="config.xml" parent="/*"><feature name="ZeigewerkKauf"><param name="ios-package" value="ZeigewerkKauf" /><param name="onload" value="true" /></feature></config-file>
+    <source-file src="src/ios/Vollversion.swift" />
+    <source-file src="src/ios/ZeigewerkKauf.swift" />
+    <framework src="StoreKit.framework" />
+  </platform>
+</plugin>

@@ -13,3 +13,4 @@ bilder/
 *.apk
 iPad.jpg
 iPhone.jpg
+tests/ios/kauf/*.xcodeproj

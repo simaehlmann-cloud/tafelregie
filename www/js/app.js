@@ -2,11 +2,12 @@
    Gespeichert werden Schablonen und Stunden nur auf ausdrücklichen Wunsch. */
 (function () {
   'use strict';
-  const { lesson: L, i18n, image: I, render: R, output: O, editor, examples, theme, cloze: Z, textImage, template: V, pdf: P, blatt: B, ocr: T, saveFile, store: D, legal, licenses, icon } = window.TR, t = i18n.t;
+  const { lesson: L, i18n, image: I, render: R, output: O, editor, examples, theme, cloze: Z, textImage, template: V, pdf: P, blatt: B, ocr: T, saveFile, store: D, shop, legal, licenses, icon } = window.TR, t = i18n.t;
   const $ = id => document.getElementById(id), SLOTS = ['A', 'B', 'C'], PAIR = ['A', 'B'], FULL = [0, 0, 1, 1], HOME = { scale: 1, cx: 0.5, cy: 0.5 };
   const emptySlot = () => ({ image: null, raw: null, quad: null, crop: FULL, redact: [], titleKey: '' });
   // kind: compare (A und B), cover (ein Bild), cloze (Lückentext)
-  const fresh = () => ({ screen: 'start', kind: 'compare', side: 'A', full: false, hand: false, text: '', gaps: [], rounds: null, round: 0, strokes: [], pen: false, pointer: false, covering: false, more: false, quick: false, pages: [], page: 0, bank: false, template: null, check: false, savedId: '', savedName: '', tour: -1, lasered: false, scene: '', slots: { A: emptySlot(), B: emptySlot(), C: emptySlot() }, third: false, showC: false, aid: null, tools: false, words: {}, reading: false, removed: null, timer: null, masks: [], promptKeys: null, question: null,
+  // demo: mitgeliefertes Beispiel, loaded: gespeicherte Stunde, trial: Probestunde, counted: sie ist gezählt, began: war schon freigegeben
+  const fresh = () => ({ demo: false, loaded: false, trial: false, counted: false, began: false, screen: 'start', kind: 'compare', side: 'A', full: false, hand: false, text: '', gaps: [], rounds: null, round: 0, strokes: [], pen: false, pointer: false, covering: false, more: false, quick: false, pages: [], page: 0, bank: false, template: null, check: false, savedId: '', savedName: '', tour: -1, lasered: false, scene: '', slots: { A: emptySlot(), B: emptySlot(), C: emptySlot() }, third: false, showC: false, aid: null, tools: false, words: {}, reading: false, removed: null, timer: null, masks: [], promptKeys: null, question: null,
     tool: 'crop', sel: null, undo: [], reveal: L.closed(), view: HOME, phase: 'preview', staggered: false, t0: 0, prep: 0 });
   let lessons = [], hinted = false, inkHinted = false, coverHinted = false, ways = false, ideas = false, shape = 'rect', ticker = 0;
   // Zuletzt gewähltes Werkzeug zum Markieren. Linien und durchscheinende Farben merken sich ihre Farbe getrennt.
@@ -49,7 +50,7 @@
     $('setbody').innerHTML = seg('tools', simple() ? '1' : '0', [['1', t('toolsFew')], ['0', t('toolsAll')]]) + seg('lang', i18n.lang, [['de', 'Deutsch'], ['en', 'English']])
       + seg('theme', prefs.theme || 'auto', [['auto', t('themeAuto')], ['light', t('themeLight')], ['dark', t('themeDark')]])
       + seg('strong', prefs.strong ? '1' : '0', [['0', t('strongOff')], ['1', t('strongOn')]])
-      + `<p>${t('strongHint')}</p><div class="stack">${S.screen === 'start' ? `<button data-a="tour">${t('tourStart')}</button>` : ''}${['help', 'privacy', 'imprint', 'licenses'].map(k => `<button data-a="read" data-v="${k}">${t('set_' + k)}</button>`).join('')}<button id="wipesaved" data-a="wipesaved">${t('wipeSaved')}</button></div><p class="ver">${t('version', { v: legal.VERSION })}</p>`;
+      + `<p>${t('strongHint')}</p>${shop.active && S.phase !== 'live' ? `<div class="setting"><span>${t('pro')}</span><button data-a="shop">${t(shop.owned ? 'proOwnedShort' : 'proFree')}</button></div>` : ''}<div class="stack">${S.screen === 'start' ? `<button data-a="tour">${t('tourStart')}</button>` : ''}${['help', 'privacy', 'imprint', 'licenses'].map(k => `<button data-a="read" data-v="${k}">${t('set_' + k)}</button>`).join('')}<button id="wipesaved" data-a="wipesaved">${t('wipeSaved')}</button></div><p class="ver">${t('version', { v: legal.VERSION })}</p>`;
     $('wipesaved').disabled = !lessons.length && !V.load().length;
   }
   function readText(kind) {
@@ -109,6 +110,7 @@
     toast(list.length > 1 ? t('columnOk', { n: list.length }) : t('columnNone'));
   }
   function setImage(slot, image) {
+    own();
     if (!S.t0) S.t0 = Date.now();
     remember();
     S.masks = L.compact(S.masks.filter(m => m.slot !== slot)); S.words = {}; S.strokes = S.strokes.filter(k => k.slot !== slot);
@@ -141,6 +143,7 @@
   const blank = image => ({ slot: { ...emptySlot(), image }, masks: [], reveal: L.closed(), strokes: [], question: null, seen: false });
   function stash() { if (S.pages.length) Object.assign(S.pages[S.page], { slot: S.slots.A, masks: S.masks, reveal: S.reveal, strokes: S.strokes, question: S.question }); }
   function addPage(image) {
+    own();
     if (!S.pages.length) { S.pages = [{ ...blank(null), seen: true }]; S.page = 0; }
     stash(); S.pages.push(blank(image));
   }
@@ -159,7 +162,7 @@
   // Sofort in die Vorschau. Freigegeben ist das Foto erst nach „Zeigen“.
   function showFirst(image) {
     if (S.screen === 'teach') { addPage(image); S.phase = 'preview'; S.quick = false; S.covering = S.pen = S.pointer = false; return openPage(S.pages.length - 1); }
-    startLesson({ screen: 'clean', kind: 'cover' }); setImage('A', image); bakeAll(); openTeach(); toast(t('quickHint'));
+    const { trial, counted } = S; startLesson({ screen: 'clean', kind: 'cover', trial, counted }); setImage('A', image); bakeAll(); openTeach(); toast(t('quickHint'));
   }
   // ---------- PDF ----------
   let book = null, chosen = [], seen = null;
@@ -366,7 +369,7 @@
     $('timersound').setAttribute('aria-pressed', prefs.gong !== false); $('timer').setAttribute('aria-pressed', on);
   }
   function setPhase(p) {
-    S.phase = p; if (p === 'live') S.covering = false; // jetzt soll Antippen aufdecken
+    S.phase = p; if (p === 'live') { S.began = true; countTrial(); S.covering = false; } // jetzt soll Antippen aufdecken
     if (p === 'live' && S.t0 && !S.prep) S.prep = Math.round((Date.now() - S.t0) / 1000);
     paint();
   }
@@ -557,7 +560,7 @@
     if (screen === 'teach' && (!S.covering || !S.masks.some(m => m.id === S.sel))) S.sel = null;
     $('langquick').hidden = screen !== 'start'; $('langquick').textContent = i18n.lang === 'de' ? 'EN' : 'DE'; $('langquick').lang = i18n.lang === 'de' ? 'en' : 'de'; $('langquick').setAttribute('aria-label', i18n.lang === 'de' ? 'English' : 'Deutsch');
     if ($('tooldlg').open) paintToolbox();
-    paintTools();
+    paintTools(); markPro(); if ($('prodlg').open) paintShop();
     if (prep) {
       const m = S.masks.find(k => k.id === S.sel), n = L.stepNumbers(S.masks).length;
       const one = S.kind === 'cover', free = one && !S.template;
@@ -683,7 +686,7 @@
       const why = toolState(k), h = t(head[k[0]]); if (why === null) return '';
       const title = h === last ? '' : `<h3>${h}</h3>`; last = h;
       return title + `<button data-a="usetool" data-v="${k[1]}" ${why ? 'disabled' : ''}>${icon(k[2])}<span><b>${t(k[3])}</b><small>${t(why || 'about_' + k[1])}</small></span></button>`;
-    }).join('');
+    }).join(''); markPro();
   }
   function paintCloze() {
     const gaps = S.screen === 'gaps';
@@ -747,6 +750,54 @@
       for (const s of PAIR) { const im = k.slots[s].image, c = I.canvas(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0); patch(s, { ...emptySlot(), ...k.slots[s], image: c }); }
     } else { S.kind = 'cloze'; S.text = k.text || S.text; S.gaps = k.gaps; patch('B', emptySlot()); buildCloze(); }
   }
+  // ---------- Vollversion ----------
+  // Welche Funktion ein Knopf auslöst. Was davon Geld kostet, steht allein in platform/kauf.js
+  const FEATURE = { compare: 'compare', cloze: 'cloze', cover1pdf: 'pdf', pickpdf: 'pdf', sheet: 'sheet', ocr: 'ocr', phototext: 'ocr', keep: 'save', save: 'template', shuffle: 'shuffle', timer: 'timer', aids: 'aids', aid: 'aids', spot: 'aids', lens: 'aids', read: 'aids', swipe: 'aids', newphoto: 'pages' };
+  function feature(b) {
+    const a = b.dataset.a, v = b.dataset.v;
+    if (a === 'usetool') return FEATURE[v] || '';
+    if (a === 'addphoto') return FEATURE[v] || '';
+    if (a === 'template') { const k = V.read(V.load()[+v]); return k && k.slots.some(s => s !== 'A') ? 'compare' : ''; }
+    return a === 'read' ? '' : FEATURE[a] || ''; // „read“ öffnet hier einen Text, als Werkzeug läuft es über usetool
+  }
+  // Beispiele zeigen auch Arbeitsblatt und Texterkennung kostenlos
+  const locked = f => shop.active && shop.PRO.includes(f) && !shop.owned && !S.trial && !(S.demo && ['sheet', 'ocr'].includes(f));
+  // Eigenes Material: Aus einem Beispiel oder einer gespeicherten Stunde wird eine neue
+  function own() { if (S.demo || S.loaded) { S.demo = S.loaded = false; S.began = false; } }
+  function countTrial() { if (shop.active && S.trial && !S.counted && !shop.owned) { S.counted = true; shop.useTrial(); } }
+  function markPro() { document.querySelectorAll('[data-a]').forEach(b => { const f = shop.active && feature(b); b.classList.toggle('pro', !!f && locked(f)); }); $('shoplink').hidden = !shop.active; }
+  /* after: was nach Kauf oder Probestunde weitergeht. Während der Stunde wird nie etwas angeboten,
+     nach einer Unterbrechung nur die Probestunde. Gekauft wird in der Vorbereitung. */
+  let after = null, wanted = '', note = '', busy = false, priceState = '';
+  function offer(f, run) {
+    if ($('tooldlg').open) $('tooldlg').close();
+    if (S.phase === 'live' && S.screen === 'teach') { S.more = false; paint(); return toast(t('proLater')); }
+    wanted = f; note = ''; after = run && (trial => { if (trial) S.trial = true; run(); if (trial) S.trial = true; paint(); }); // davor fürs Zählen, danach für eine neu begonnene Stunde
+    paintShop(); $('prodlg').showModal(); $('prodlg').scrollTop = 0; if (!shop.owned && !S.began) askPrice();
+  }
+  function paintShop() {
+    const own = shop.owned, sale = !own && !S.began, left = shop.left, trial = !own && !!after && left > 0;
+    $('prolead').textContent = own ? t('proOwned') : wanted ? t('proNeed', { f: t('pro_' + wanted) }) : t('proLead');
+    $('prolist').hidden = own; $('prolist').innerHTML = shop.PRO.map(k => `<li>${t('pro_' + k)}</li>`).join('');
+    $('protrials').hidden = own; $('protrials').textContent = left ? t(left === 1 ? 'proLeft1' : 'proLeft', { n: left, m: shop.TRIALS }) + ' ' + t('proCount') : t('proNone');
+    $('protrial').hidden = !trial;
+    $('probuy').hidden = $('proterms').hidden = $('prorestore').hidden = !sale; $('proafter').hidden = own || sale;
+    $('probuy').classList.toggle('primary', !trial); $('probuy').textContent = shop.price ? t('proBuy', { p: shop.price }) : t('proPrice');
+    $('probuy').disabled = busy || !shop.price; $('prorestore').disabled = busy; $('protrial').disabled = busy;
+    $('proprice').hidden = !sale || priceState !== 'failed'; if (priceState === 'failed') $('probuy').hidden = true;
+    $('pronote').textContent = note && !own ? t(note) : ''; $('prodone').hidden = !own; $('proclose').hidden = own; $('proclose').textContent = t(sale || trial ? 'proNo' : 'close');
+  }
+  async function askPrice() {
+    if (shop.price) { priceState = ''; return paintShop(); }
+    priceState = 'loading'; note = ''; paintShop();
+    try { await shop.load(); priceState = ''; } catch (e) { priceState = 'failed'; note = e.message === 'offline' ? 'proOffline' : 'proStore'; }
+    paintShop();
+  }
+  async function trade(name, say) {
+    if (busy) return; busy = true; note = name === 'buy' ? '' : 'proAsking'; paintShop();
+    try { const r = await shop[name](); note = say[r] || ''; } catch (e) { note = { offline: 'proOffline', unavailable: 'proStore', notallowed: 'proNotAllowed' }[e.message] || 'proFail'; }
+    busy = false; paint(); paintShop();
+  }
   const actions = {
     more() { S.more = !S.more; if (S.more) S.tools = false; paint(); },
     // Das jetzige Foto bleibt, bis das neue geladen ist. Danach beginnt wieder die Vorschau.
@@ -788,7 +839,7 @@
     math() {
       const m = examples.math(i18n.lang), slots = {};
       for (const s of SLOTS) slots[s] = { ...emptySlot(), ...m.slots[s], example: true };
-      startLesson({ slots, third: true, masks: m.masks, promptKeys: m.promptKeys }); openTeach();
+      startLesson({ demo: true, slots, third: true, masks: m.masks, promptKeys: m.promptKeys }); openTeach();
     },
     // Der normale Start: gleich die Foto- oder PDF-Auswahl öffnen. Wer abbricht, findet beide Wege auf der nächsten Seite.
     cover1() { startLesson({ screen: 'clean', kind: 'cover' }); paint(); S.quick = true; actions.pick({ dataset: { s: 'A' } }); },
@@ -797,7 +848,7 @@
     // Auch aus der Hilfe heraus, dort nur auf der Startseite
     exstart() { document.querySelectorAll('dialog[open]').forEach(d => d.close()); ideas = true; paint(); $('exbox').scrollIntoView({ block: 'start' }); $('exlist').querySelector('button').focus({ preventScroll: true }); },
     sample(b) {
-      const { image, strokes, ...k } = examples.samples[b.dataset.v](i18n.lang === 'de'); startLesson({ ...k, text: k.text || '' });
+      const { image, strokes, ...k } = examples.samples[b.dataset.v](i18n.lang === 'de'); startLesson({ ...k, demo: true, text: k.text || '' });
       if (k.kind === 'cloze') buildCloze(); else { patch('A', { ...emptySlot(), image }); S.masks = k.masks; S.strokes = strokes || []; }
       openTeach();
     },
@@ -848,19 +899,19 @@
     timersound() { setPref('gong', prefs.gong === false); paint(); },
     tour() {
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
-      shape = 'rect'; const m = examples.math(i18n.lang); startLesson({ kind: 'cover', tour: 0, slots: { A: { ...emptySlot(), ...m.slots.A, titleKey: '', example: true }, B: emptySlot(), C: emptySlot() } }); openTeach();
+      shape = 'rect'; const m = examples.math(i18n.lang); startLesson({ demo: true, kind: 'cover', tour: 0, slots: { A: { ...emptySlot(), ...m.slots.A, titleKey: '', example: true }, B: emptySlot(), C: emptySlot() } }); openTeach();
     },
     // Wer unterwegs ein eigenes Foto dazugenommen hat, behält die Stunde
     tourend() { setPref('tour', 'done'); S.tour = -1; if (S.pages.length) paint(); else actions.discard(); },
     demo() {
-      const m = examples.math(i18n.lang); startLesson({ kind: 'cover', slots: { A: { ...emptySlot(), ...m.slots.A, titleKey: '', example: true }, B: emptySlot(), C: emptySlot() } });
+      const m = examples.math(i18n.lang); startLesson({ demo: true, kind: 'cover', slots: { A: { ...emptySlot(), ...m.slots.A, titleKey: '', example: true }, B: emptySlot(), C: emptySlot() } });
       S.masks = m.masks.filter(k => k.slot === 'A'); openTeach();
     },
     direct() { if (!S.slots.A.image) return toast(t('needPhoto')); bakeAll(); S.hand = false; openTeach(); },
     cloze() { startLesson({ screen: 'text', kind: 'cloze' }); $('text').value = ''; paint(); $('text').focus(); },
-    german() { startLesson({ kind: 'cloze', text: examples.german.text, rounds: examples.german.rounds }); setRound(0); openTeach(); },
+    german() { startLesson({ demo: true, kind: 'cloze', text: examples.german.text, rounds: examples.german.rounds }); setRound(0); openTeach(); },
     round(b) { setRound(+b.dataset.v); paint(); },
-    scene(b) { const rounds = examples[b.dataset.v](i18n.lang); startLesson({ rounds, scene: b.dataset.v }); setRound(0); if (rounds.length < 2) S.rounds = null; openTeach(); },
+    scene(b) { const rounds = examples[b.dataset.v](i18n.lang); startLesson({ demo: true, rounds, scene: b.dataset.v }); setRound(0); if (rounds.length < 2) S.rounds = null; openTeach(); },
     togaps() { go('gaps'); }, totext() { go('text'); },
     clozeteach() { if (!S.rounds) { S.promptKeys = null; buildCloze(); } openTeach(); },
     template(b) { const k = V.read(V.load()[+b.dataset.v]); if (k) { startLesson({ screen: 'clean', kind: k.slots.some(s => s !== 'A') ? 'compare' : 'cover', third: k.slots.includes('C'), template: k }); paint(); toast(t('templateUse')); } },
@@ -877,7 +928,7 @@
       if (S.kind === 'cloze' && S.screen === 'gaps') buildCloze();
       $('keepsave').disabled = true;
       try {
-        lesson.savedId = await D.save(lesson, name); lesson.savedName = name;
+        lesson.savedId = await D.save(lesson, name); lesson.savedName = name; if (S === lesson) countTrial();
         $('keepdlg').close(); toast(t('keepOk')); refreshLessons();
       } catch (e) { $('keepnote').textContent = t(e.name === 'SecurityError' || !window.indexedDB ? 'keepNone' : 'keepFail'); $('keepsave').disabled = false; }
     },
@@ -893,6 +944,7 @@
       if (l.kind !== 'cloze') S.masks = masks(l.masks);
       S.strokes = l.marks || [];
       for (const k of l.more || []) { addPage(k.image); Object.assign(S.pages[S.pages.length - 1], { masks: masks(k.masks), strokes: k.marks || [], question: k.question }); }
+      S.loaded = true;
       openTeach(); // immer verdeckt und noch nicht freigegeben
     },
     async lessonoff(b) {
@@ -915,7 +967,7 @@
     sheetkind(b) { sheetSolution = b.dataset.v === '1'; paintSheet(); }, sheetbank() { S.bank = !S.bank; paintSheet(); paint(); },
     async sheetsave() {
       const pdf = B.toPdf(sheetPages), name = i18n.lang === 'de' ? (sheetSolution ? 'Loesung.pdf' : 'Arbeitsblatt.pdf') : (sheetSolution ? 'Answers.pdf' : 'Worksheet.pdf');
-      const result = await saveFile(name, pdf); $('sheetnote').textContent = t('s_' + result);
+      const lesson = S, result = await saveFile(name, pdf); if (S === lesson && !['declined', 'none'].includes(result)) countTrial(); $('sheetnote').textContent = t('s_' + result);
     },
     pen() { S.pen = !S.pen; S.pointer = S.covering = false; S.tools = false; paint(); },
     shape(b) { shape = b.dataset.v; S.sel = null; paint(); },
@@ -929,7 +981,7 @@
       startLesson({ screen: 'clean' }); paint();
       const lesson = S, a = await I.fromSource(examples.photos.A), b = await I.fromSource(examples.photos.B);
       if (S !== lesson) return;
-      setImage('A', a); setImage('B', b); S.undo = []; paint();
+      setImage('A', a); setImage('B', b); S.demo = true; S.undo = []; paint();
     },
     shoot(b) { target = b.dataset.s; $('camera').value = ''; $('camera').click(); },
     pick(b) { target = b.dataset.s; $('file').multiple = room() > 1; $('file').value = ''; $('file').click(); },
@@ -955,7 +1007,7 @@
     },
     // Der Lückentext ist eine neue Stunde ohne Foto. Gibt es schon etwas zu verlieren, fragt die App vorher
     ocrtext() { if (S.masks.length || S.pages.length > 1) $('gapdlg').showModal(); else actions.gapsgo(); },
-    gapsgo() { if ($('gapdlg').open) $('gapdlg').close(); const text = S.ocrText.slice(0, 3000); startLesson({ screen: 'text', kind: 'cloze', text }); paint(); toast(t('ocrCheck')); },
+    gapsgo() { if ($('gapdlg').open) $('gapdlg').close(); const text = S.ocrText.slice(0, 3000), { trial, counted } = S; startLesson({ screen: 'text', kind: 'cloze', text, trial, counted }); paint(); toast(t('ocrCheck')); },
     phototext() { $('textfile').value = ''; $('textfile').click(); },
     undo() { const u = S.undo.pop(); if (u) { S.slots = u.slots; S.masks = u.masks; S.strokes = u.strokes; S.third = u.third; S.sel = null; if (!used().includes(S.side)) S.side = 'A'; paint(); } },
     rotate(b) {
@@ -970,7 +1022,18 @@
     remove() { remember(); S.masks = L.removeMask(S.masks, S.sel); S.sel = null; paint(); },
     toTeach() { if (!S.masks.length && S.kind !== 'cover') return toast(t('needMask')); S.undo = []; openTeach(); },
     edit() { S.phase = 'paused'; O.neutral(); S.pen = S.covering = false; S.rounds = null; if (S.full) setFull(false); go(S.kind === 'cloze' ? 'gaps' : 'mask'); },
-    pause() { setPhase(S.phase === 'live' ? 'paused' : 'live'); },
+    // Letzte Prüfung vor dem ersten Zeigen: ein Vergleich oder Lückentext mit eigenem Material, etwa aus einem Beispiel heraus
+    pause() {
+      const go = () => setPhase(S.phase === 'live' ? 'paused' : 'live');
+      if (S.phase !== 'live' && !S.began && S.kind !== 'cover' && !S.demo && !S.loaded && locked(S.kind)) return offer(S.kind, go);
+      go();
+    },
+    shop() { document.querySelectorAll('dialog[open]').forEach(d => d.close()); offer('', null); },
+    protrial() { const run = after; $('prodlg').close(); if (!shop.left || !run) return; run(true); },
+    prodone() { const run = after; $('prodlg').close(); if (run) run(); },
+    async probuy() { await trade('buy', { cancelled: '', pending: 'proPending' }); },
+    async prorestore() { await trade('restore', { cancelled: '', none: 'proNothing' }); },
+    proprice() { askPrice(); },
     // Sind alle Schritte offen, geht es mit dem nächsten Foto weiter. So reicht eine Fernbedienung.
     next() { const p = L.progress(shown(), S.reveal); if (S.phase !== 'paused' && p.done === p.total && S.page < S.pages.length - 1) return flip(1); reveal(L.next(shown(), S.reveal, S.staggered)); },
     back() { if (S.phase !== 'paused' && !S.reveal.past.length && S.page) return flip(-1); reveal(L.back(S.reveal)); },
@@ -1008,6 +1071,7 @@
     const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     if (b.dataset.a !== 'all' && b.dataset.a !== 'droppage') calm();
     if (S.more && b.closest('#more') && !['step', 'all', 'droppage'].includes(b.dataset.a)) { S.more = false; $('more').hidden = true; }
+    const need = feature(b); if (need && locked(need)) return offer(need, () => actions[b.dataset.a](b));
     actions[b.dataset.a](b);
   });
   $('demo').addEventListener('click', () => actions.demo());
@@ -1023,13 +1087,13 @@
       img = await I.fromFile(f); if (window.TafelRegieDisplay && window.TafelRegieDisplay.forgetPhotos) window.TafelRegieDisplay.forgetPhotos();
       if (S === lesson && S.reading) text = (await T.read(img)).text;
       if (S !== lesson || !S.reading) return;
-      if (text) { const all = (S.text.trim() ? S.text.trimEnd() + '\n\n' : '') + text; S.gaps = Z.remap(S.text, all.slice(0, 3000), S.gaps); S.text = all.slice(0, 3000); S.rounds = null; toast(t('ocrCheck')); } else toast(t('ocrNone'));
+      if (text) { own(); const all = (S.text.trim() ? S.text.trimEnd() + '\n\n' : '') + text; S.gaps = Z.remap(S.text, all.slice(0, 3000), S.gaps); S.text = all.slice(0, 3000); S.rounds = null; toast(t('ocrCheck')); } else toast(t('ocrNone'));
     } catch (err) { if (err.message === 'stopped' || S !== lesson) return; toast(t(img ? 'ocrFail' : 'badImage')); }
     finally { I.wipe(img); $('textfile').value = ''; }
     S.reading = false; paint();
   });
   document.querySelectorAll('.question').forEach(q => q.addEventListener('input', e => { S.question = e.target.value; }));
-  $('text').addEventListener('input', e => { S.gaps = Z.remap(S.text, e.target.value, S.gaps); S.text = e.target.value; S.rounds = null; $('togaps').disabled = !S.text.trim(); });
+  $('text').addEventListener('input', e => { own(); S.gaps = Z.remap(S.text, e.target.value, S.gaps); S.text = e.target.value; S.rounds = null; $('togaps').disabled = !S.text.trim(); });
   narrow.addEventListener('change', () => paint());
   // Auch Presenter-Fernbedienungen senden Bild auf/ab und Punkt.
   const keys = { ArrowRight: 'next', PageDown: 'next', ' ': 'next', ArrowLeft: 'back', PageUp: 'back', p: 'pause', P: 'pause', '.': 'pause', b: 'pause' };
@@ -1071,7 +1135,7 @@
   window.addEventListener('pagehide', () => O.close());
   const ro = new ResizeObserver(() => S.screen === 'start' ? drawDemo() : drawStage(true)); ro.observe(stage); ro.observe($('demo'));
   refreshLessons();
-  theme.onChange(paint);
+  theme.onChange(paint); shop.onChange(paint);
   paint();
   // Erst mit geladener Schrift zeichnen, sonst fehlen die Buchstabenformen auf der Leinwand.
   if (document.fonts) Promise.all([document.fonts.load('400 20px Andika'), document.fonts.load('700 20px Andika')]).then(paint, paint);

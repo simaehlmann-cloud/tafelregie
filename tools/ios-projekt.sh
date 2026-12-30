@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 KENNUNG=de.wisdompeak.zeigewerk
-[ -e platforms/ios ] || { npx cordova platform add ios --nosave; npx cordova plugin add ./plugins-src/cordova-plugin-tafelregie-display --nosave; }
+[ -e platforms/ios ] || { npx cordova platform add ios --nosave; npx cordova plugin add ./plugins-src/cordova-plugin-tafelregie-display ./plugins-src/cordova-plugin-zeigewerk-kauf --nosave; }
 npx cordova prepare ios
 MANIFEST=platforms/ios/App/PrivacyInfo.xcprivacy
 [ -f "$MANIFEST" ] || { echo "::error::Cordova legt $MANIFEST nicht mehr an."; exit 1; }
@@ -32,6 +32,7 @@ pruefen = {
     'iPhone und iPad': set(re.findall(r'TARGETED_DEVICE_FAMILY = "?([\d,]+)', pbx)) == {'1,2'},
     'Plugin angemeldet': 'TafelRegieDisplay' in xml,
     'Plugin im Projekt': 'TafelRegieDisplay.swift' in pbx or 'TafelRegieDisplay.swift' in ''.join(open(os.path.join(r, n), errors='ignore').read() for r, _, fs in os.walk('platforms/ios') for n in fs if n == 'Package.swift'),
+    'Kauf angemeldet': 'ZeigewerkKauf' in xml and 'Vollversion.swift' in pbx,
     'Sprachdateien': all(f'{l}.lproj' in pbx for l in ('de', 'en')),
 }
 for k, ok in pruefen.items(): print(('ok      ' if ok else 'FEHLER  ') + k)

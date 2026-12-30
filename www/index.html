@@ -38,7 +38,7 @@
     <button id="exstart" class="wide" data-a="exstart" data-i="bulb" data-t="exStart" aria-expanded="false"></button>
     <div id="exbox"><h2 data-t="exStart"></h2><div id="exlist" class="cards"></div></div>
     <p class="note" data-t="volatile"></p>
-    <div class="links"><button data-a="settings" data-t="settings"></button><button data-a="read" data-v="help" data-t="set_help"></button><button data-a="read" data-v="privacy" data-t="set_privacy"></button><button data-a="read" data-v="imprint" data-t="set_imprint"></button></div>
+    <div class="links"><button id="shoplink" data-a="shop" data-t="pro" hidden></button><button data-a="settings" data-t="settings"></button><button data-a="read" data-v="help" data-t="set_help"></button><button data-a="read" data-v="privacy" data-t="set_privacy"></button><button data-a="read" data-v="imprint" data-t="set_imprint"></button></div>
   </div>
   <canvas id="demo" aria-hidden="true"></canvas>
 </main>
@@ -142,6 +142,8 @@
 <dialog id="keepdlg" aria-labelledby="keeph"><h2 id="keeph" data-t="keepTitle"></h2><p data-t="keepText"></p>
   <label class="field"><span data-t="keepName"></span><input id="keepname" type="text" maxlength="60" autocomplete="off"></label><p id="keepnote" role="alert"></p>
   <div class="row"><button data-a="closedlg" data-t="cancel"></button><button id="keepsave" class="primary" data-a="keepsave" data-t="keep"></button></div></dialog>
+<dialog id="prodlg" aria-labelledby="proh"><h2 id="proh" data-t="pro"></h2><p id="prolead"></p><ul id="prolist"></ul><p id="protrials"></p><p id="proafter" data-t="proAfter"></p><p id="pronote" role="alert"></p>
+  <div class="stack"><button id="protrial" class="primary" data-a="protrial" data-t="proTry"></button><button id="probuy" data-a="probuy"></button><button id="proprice" data-a="proprice" data-t="proAgain"></button><button id="prodone" class="primary" data-a="prodone" data-t="proGo"></button><button id="proclose" data-a="closedlg"></button><button id="prorestore" class="plain" data-a="prorestore" data-t="proRestore"></button></div><p id="proterms" class="fine" data-t="proTerms"></p></dialog>
 <div id="toast" role="alert"></div>
 <div id="cloak"></div>
 
@@ -166,6 +168,7 @@
 <script src="js/platform/datei.js"></script>
 <script src="js/platform/tresor.js"></script>
 <script src="js/platform/speicher.js"></script>
+<script src="js/platform/kauf.js"></script>
 <script src="examples/mathe.js"></script>
 <script src="examples/deutsch.js"></script>
 <script src="examples/weitere.js"></script>
